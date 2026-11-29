@@ -239,7 +239,9 @@ class _InterviewCard extends StatelessWidget {
       child: ListTile(
         leading: const Icon(Icons.event_outlined),
         title: Text(title.isEmpty ? 'Interview' : title),
-        subtitle: Text('$date. Practice on the website for now.'),
+        subtitle: Text(date),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.push(Routes.interviewPlan(plan['id'] as String)),
       ),
     );
   }

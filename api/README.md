@@ -69,6 +69,9 @@ ones marked public.
 | `GET`, `POST /cvs`; `GET`, `PUT`, `DELETE /cvs/:id`; `PATCH .../name`; `POST .../template`, `duplicate`, `default` | no |
 | `POST /cvs/import` (PDF, 5 MB); `POST /cvs/:id/tailor/analyse`, `review`, `ai`, `apply` | no |
 | `GET /cv-templates`, `/cv-tailorings` | no |
+| `GET`, `POST /interview/plans`; `GET`, `PUT`, `DELETE /interview/plans/:id`; `PUT .../outcome`; `GET .../top-questions` | no |
+| `POST /interview/preview`; `GET /interview/sessions/:id`; `POST .../prepare`, `finish` | no |
+| `POST /interview/questions/:id/answers`; `POST /interview/answers/:id/score`; `PUT .../rating` | no |
 
 Rate limits per IP: 10 a minute on the sensitive auth routes, 120 a minute elsewhere.
 

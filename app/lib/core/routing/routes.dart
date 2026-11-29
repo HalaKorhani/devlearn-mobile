@@ -19,6 +19,12 @@ abstract class Routes {
   static String cvEdit(String id) => '/cv/$id';
   static String cvPreview(String id) => '/cv/$id/preview';
   static String cvTailor(String id) => '/cv/$id/tailor';
+  static const interview = '/interview';
+  static const interviewNew = '/interview/new';
+  static String interviewPlan(String id) => '/interview/plans/$id';
+  static String interviewEdit(String id) => '/interview/plans/$id/edit';
+  static String interviewTop(String id) => '/interview/plans/$id/top';
+  static String interviewSession(String id) => '/interview/sessions/$id';
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
   static const changePassword = '/profile/password';

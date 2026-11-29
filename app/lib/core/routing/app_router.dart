@@ -15,6 +15,10 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/home/presentation/shell.dart';
 import '../../features/lesson/presentation/lesson_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/interview/presentation/interview_list_screen.dart';
+import '../../features/interview/presentation/plan_form_screen.dart';
+import '../../features/interview/presentation/plan_screen.dart';
+import '../../features/interview/presentation/practice_screen.dart';
 import '../../features/quiz/presentation/quiz_screen.dart';
 import '../../features/quiz/presentation/result_screen.dart';
 import '../../features/tracks/presentation/track_screen.dart';
@@ -84,6 +88,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/cv/:id', builder: (_, s) => CvEditorScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
       GoRoute(path: '/cv/:id/preview', builder: (_, s) => CvPreviewScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/cv/:id/tailor', builder: (_, s) => TailorScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: Routes.interviewNew, builder: (_, _) => const PlanFormScreen()),
+      GoRoute(path: '/interview/plans/:id', builder: (_, s) => PlanScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/interview/plans/:id/edit', builder: (_, s) => PlanFormScreen(planId: s.pathParameters['id']!)),
+      GoRoute(path: '/interview/plans/:id/top', builder: (_, s) => PracticeScreen(planId: s.pathParameters['id']!)),
+      GoRoute(path: '/interview/sessions/:id', builder: (_, s) => PracticeScreen(sessionId: s.pathParameters['id']!)),
       // outside the shell, so Home can open a track on top of itself
       GoRoute(path: '/tracks/:slug', builder: (_, s) => TrackScreen(slug: s.pathParameters['slug']!)),
       StatefulShellRoute.indexedStack(
@@ -92,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.tracks, builder: (_, _) => const TracksScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.cv, builder: (_, _) => const CvListScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.interview, builder: (_, _) => const InterviewListScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen())]),
         ],
       ),
