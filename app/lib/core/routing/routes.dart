@@ -7,6 +7,10 @@ abstract class Routes {
   static const code = '/code';
   static const reset = '/reset';
   static const home = '/home';
+  static const onboarding = '/onboarding';
+  static const tracks = '/tracks';
+  static String track(String slug) => '/tracks/${Uri.encodeComponent(slug)}';
+  static String lesson(String id) => '/lessons/$id';
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
   static const changePassword = '/profile/password';

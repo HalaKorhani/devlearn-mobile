@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -7,6 +7,11 @@ import '../../features/auth/presentation/login_signup_screens.dart';
 import '../../features/auth/presentation/password_screens.dart';
 import '../../features/auth/presentation/start_screens.dart';
 import '../../features/home/presentation/home_screen.dart';
+import '../../features/home/presentation/shell.dart';
+import '../../features/lesson/presentation/lesson_screen.dart';
+import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/tracks/presentation/track_screen.dart';
+import '../../features/tracks/presentation/tracks_screen.dart';
 import '../../features/profile/domain/profile.dart';
 import '../../features/profile/presentation/edit_screens.dart';
 import '../../features/profile/presentation/profile_screen.dart';
@@ -19,15 +24,21 @@ String? authRedirect(AuthState auth, String path) {
       return path == Routes.splash ? null : Routes.splash;
     case AuthSignedOut():
       return Routes.guest.contains(path) ? null : Routes.welcome;
-    case AuthSignedIn():
-      return path == Routes.splash || Routes.guest.contains(path) ? Routes.home : null;
+    case AuthSignedIn(:final account):
+      // as on the website, onboarding comes first
+      if (!account.onboardingDone) return path == Routes.onboarding ? null : Routes.onboarding;
+      final leave = path == Routes.splash || path == Routes.onboarding || Routes.guest.contains(path);
+      return leave ? Routes.home : null;
   }
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
   final changed = ValueNotifier(0);
-  // only a change of kind (logged in, logged out...) moves the visitor, not a renamed account
-  ref.listen(authControllerProvider.select((s) => s.runtimeType), (_, _) => changed.value++);
+  // only logging in or out, or finishing onboarding, moves the visitor (not a renamed account)
+  ref.listen(
+    authControllerProvider.select((s) => (s.runtimeType, s is AuthSignedIn && s.account.onboardingDone)),
+    (_, _) => changed.value++,
+  );
   ref.onDispose(changed.dispose);
 
   return GoRouter(
@@ -56,10 +67,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         redirect: (_, state) => state.extra is Profile ? null : Routes.profile,
         builder: (_, state) => EditProfileScreen(profile: state.extra! as Profile),
       ),
+      GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingScreen()),
+      GoRoute(path: '/lessons/:id', builder: (_, s) => LessonScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
+      // outside the shell, so Home can open a track on top of itself
+      GoRoute(path: '/tracks/:slug', builder: (_, s) => TrackScreen(slug: s.pathParameters['slug']!)),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => Shell(shell: shell),
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.tracks, builder: (_, _) => const TracksScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen())]),
         ],
       ),

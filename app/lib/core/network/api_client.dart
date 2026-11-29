@@ -34,6 +34,10 @@ class ApiClient {
 
   Future<ApiResult> patch(String path, {Object? body}) => _send('PATCH', path, body: body);
 
+  Future<ApiResult> put(String path, {Object? body}) => _send('PUT', path, body: body);
+
+  Future<ApiResult> delete(String path) => _send('DELETE', path);
+
   /// [public] sends no token. [token] sends this one instead of the stored session's (password reset).
   Future<ApiResult> _send(String method, String path, {Object? body, bool public = false, String? token}) async {
     final stored = public || token != null ? null : await tokens.read();

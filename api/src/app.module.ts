@@ -3,14 +3,17 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthModule } from './auth/auth.module';
+import { ContentModule } from './content/content.module';
 import { AllExceptionsFilter } from './common/http-exception.filter';
 import { ResponseInterceptor } from './common/response.interceptor';
 import { HealthController } from './health.controller';
+import { HomeModule } from './home/home.module';
+import { OnboardingModule } from './onboarding/onboarding.module';
 import { ProfileModule } from './profile/profile.module';
 import { SupabaseModule } from './supabase/supabase.module';
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]), SupabaseModule, AuthModule, ProfileModule],
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]), SupabaseModule, AuthModule, ProfileModule, OnboardingModule, HomeModule, ContentModule],
   controllers: [HealthController],
   providers: [
     // order matters: rate limit first, then the login check

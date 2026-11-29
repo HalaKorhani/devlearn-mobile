@@ -25,12 +25,12 @@ class Account {
   final String? avatarUrl;
   final bool onboardingDone;
 
-  Account copyWith({String? firstName, String? lastName}) => Account(
+  Account copyWith({String? firstName, String? lastName, bool? onboardingDone}) => Account(
         id: id,
         email: email,
         firstName: firstName ?? this.firstName,
         lastName: lastName ?? this.lastName,
         avatarUrl: avatarUrl,
-        onboardingDone: onboardingDone,
+        onboardingDone: onboardingDone ?? this.onboardingDone,
       );
 }

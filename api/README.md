@@ -60,6 +60,10 @@ ones marked public.
 | `GET /auth/me` | no |
 | `GET`, `PATCH /profile` | no |
 | `GET /health` | yes |
+| `GET /onboarding/catalog`, `preview`; `POST /onboarding` | no |
+| `GET /home`; `POST /visits`; `PUT`, `DELETE /tips/:id/save` | no |
+| `GET /domains`, `/technologies` (`page`, `limit`, `domainId`, `search`), `/technologies/:slug`, `/search` | no |
+| `POST /enrollments`; `GET /topics/:id`, `/lessons/:id`; `POST /lessons/:id/complete` | no |
 
 Rate limits per IP: 10 a minute on the sensitive auth routes, 120 a minute elsewhere.
 

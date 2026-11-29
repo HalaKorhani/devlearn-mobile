@@ -53,5 +53,5 @@ iOS needs a Mac: `flutter build ipa --dart-define=API_BASE_URL=https://...`
 ```
 lib/
   core/        config, theme, network (ApiClient), storage, routing, shared widgets
-  features/    auth, profile, home : each with data / domain / presentation
+  features/    auth, profile, onboarding, home, tracks, lesson, learning (shared data and models)
 ```

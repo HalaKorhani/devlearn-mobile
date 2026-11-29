@@ -65,6 +65,20 @@ const account = {
 };
 const newSession = {'accessToken': 'a2', 'refreshToken': 'r2', 'expiresAt': 1};
 
+Map<String, dynamic> homeData({List<Map<String, dynamic>> tracks = const []}) => {
+      'firstName': 'Sam',
+      'message': tracks.isEmpty ? null : '1 of 2 lessons done in Kotlin. Keep going.',
+      'tracks': tracks,
+      'upNext': [
+        if (tracks.isNotEmpty) {'id': 'l2', 'title': 'Functions', 'subtitle': 'Basics · 12 min', 'kind': 'lesson'}
+      ],
+      'streak': {'currentDays': 3, 'longestDays': 5, 'weekDone': [true, true, true, false, false, false, false]},
+      'readiness': {'overall': 25, 'skills': 50, 'cv': 0, 'interview': null},
+      'tip': null,
+      'articles': <Object>[],
+      'interview': null,
+    };
+
 void main() {
   group('ApiClient', () {
     test('renews the session once for requests that fail together, then retries them', () async {
@@ -139,6 +153,8 @@ void main() {
   testWidgets('a new visitor can open log in, sees field errors, then logs in', (tester) async {
     final tokens = MemoryTokens();
     final server = FakeServer((r) {
+      if (r.path == '/home') return ok(homeData());
+      if (r.path == '/visits') return ok(null);
       final body = r.data as Map;
       return body['password'] == 'right-password'
           ? ok({'session': newSession, 'user': account})
@@ -168,12 +184,14 @@ void main() {
 
   testWidgets('a saved session logs in on start and the profile loads', (tester) async {
     final tokens = MemoryTokens(const Session(accessToken: 'a1', refreshToken: 'r1'));
-    final server = FakeServer((r) => r.path == '/auth/refresh'
-        ? ok({'session': newSession, 'user': account})
-        : ok({
-            'profile': {...account, 'timezone': 'Asia/Beirut', 'language': 'en', 'gender': null, 'country': 'LB'},
-            'learning': null,
-          }));
+    final server = FakeServer((r) => switch (r.path) {
+          '/auth/refresh' => ok({'session': newSession, 'user': account}),
+          '/home' => ok(homeData()),
+          _ => ok({
+              'profile': {...account, 'timezone': 'Asia/Beirut', 'language': 'en', 'gender': null, 'country': 'LB'},
+              'learning': null,
+            }),
+        });
     await start(tester, tokens, server);
     expect(find.text('Hi Sam'), findsOneWidget);
 
@@ -190,7 +208,11 @@ void main() {
   testWidgets('an unreachable server offers a retry instead of logging out', (tester) async {
     var online = false;
     final tokens = MemoryTokens(const Session(accessToken: 'a1', refreshToken: 'r1'));
-    final server = FakeServer((r) => online ? ok({'session': newSession, 'user': account}) : null);
+    final server = FakeServer((r) => !online
+        ? null
+        : r.path == '/home'
+            ? ok(homeData())
+            : ok({'session': newSession, 'user': account}));
     await start(tester, tokens, server);
     expect(find.text('Try again'), findsOneWidget);
     expect(tokens.session, isNotNull);
