@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/utils/countries.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../legal/legal_screen.dart';
 import '../data/profile_repository.dart';
 import '../domain/profile.dart';
 
@@ -43,6 +45,65 @@ class ProfileScreen extends ConsumerWidget {
   }
 }
 
+/// The picture, with a button to choose a new one from the phone.
+class _Avatar extends ConsumerStatefulWidget {
+  const _Avatar({required this.profile, required this.initial});
+
+  final Profile profile;
+  final String initial;
+
+  @override
+  ConsumerState<_Avatar> createState() => _AvatarState();
+}
+
+class _AvatarState extends ConsumerState<_Avatar> {
+  bool _busy = false;
+
+  Future<void> _pick() async {
+    final messenger = ScaffoldMessenger.of(context);
+    String? message;
+    try {
+      // resized on the phone, which keeps it far below the 2 MB limit
+      final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 640, maxHeight: 640, imageQuality: 85);
+      if (file == null || !mounted) return;
+      setState(() => _busy = true);
+      message = await ref.read(profileRepositoryProvider).setAvatar(await file.readAsBytes(), file.name);
+      ref.invalidate(profileProvider);
+    } on ApiException catch (e) {
+      message = e.message;
+    } catch (_) {
+      message = 'Could not open your photos.';
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+    if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final url = widget.profile.avatarUrl;
+    return Stack(
+      alignment: Alignment.bottomRight,
+      children: [
+        CircleAvatar(
+          radius: 44,
+          foregroundImage: url == null ? null : NetworkImage(url),
+          // a picture that cannot load (offline) leaves the initial showing
+          onForegroundImageError: url == null ? null : (_, _) {},
+          child: Text(widget.initial, style: Theme.of(context).textTheme.headlineMedium),
+        ),
+        if (_busy) const Positioned.fill(child: CircularProgressIndicator()),
+        IconButton.filled(
+          tooltip: 'Change photo',
+          iconSize: 18,
+          onPressed: _busy ? null : _pick,
+          icon: const Icon(Icons.photo_camera_outlined),
+        ),
+      ],
+    );
+  }
+}
+
 class _Content extends ConsumerWidget {
   const _Content({required this.profile});
 
@@ -70,13 +131,7 @@ class _Content extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: CircleAvatar(
-              radius: 44,
-              foregroundImage: p.avatarUrl == null ? null : NetworkImage(p.avatarUrl!),
-              child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: theme.textTheme.headlineMedium),
-            ),
-          ),
+          Center(child: _Avatar(profile: p, initial: name.isEmpty ? '?' : name[0].toUpperCase())),
           const SizedBox(height: 12),
           Text(name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
           Text(p.email, textAlign: TextAlign.center),
@@ -120,6 +175,14 @@ class _Content extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              for (final e in legalTitles.entries)
+                TextButton(onPressed: () => context.push(Routes.legal(e.key)), child: Text(e.value)),
+            ],
+          ),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             icon: const Icon(Icons.logout),
             label: const Text('Log out'),

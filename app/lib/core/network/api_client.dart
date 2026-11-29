@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:dio/dio.dart';
 
+import '../storage/response_cache.dart';
 import '../storage/token_store.dart';
 import 'api_exception.dart';
 
@@ -9,7 +10,7 @@ import 'api_exception.dart';
 /// and retries, unwraps the { success, data, message, errors } envelope and turns failures into
 /// [ApiException].
 class ApiClient {
-  ApiClient({required String baseUrl, required this.tokens, HttpClientAdapter? adapter})
+  ApiClient({required String baseUrl, required this.tokens, HttpClientAdapter? adapter, this.cache})
       : _dio = Dio(BaseOptions(
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 15),
@@ -22,12 +23,33 @@ class ApiClient {
   final Dio _dio;
   final TokenStore tokens;
 
+  /// Where readable answers are kept for when there is no connection.
+  final ResponseCache? cache;
+
+  /// Told whether the last request reached the server.
+  void Function(bool online)? onReachability;
+
   /// Called when the session cannot be renewed: the app goes back to the login screen.
   void Function(String message)? onSessionEnded;
 
   Future<Session>? _refreshing;
 
-  Future<ApiResult> get(String path) => _send('GET', path);
+  Future<ApiResult> get(String path) async {
+    final store = isCacheable(path) ? cache : null;
+    try {
+      final result = await _send('GET', path);
+      onReachability?.call(true);
+      await store?.write(path, {'data': result.data, 'message': result.message});
+      return result;
+    } on ApiException catch (e) {
+      // only when the server was not reached: a refusal must never be hidden behind an old copy
+      if (e.status != null) rethrow;
+      onReachability?.call(false);
+      final saved = await store?.read(path);
+      if (saved == null) rethrow;
+      return ApiResult(saved['data'], saved['message'] as String?);
+    }
+  }
 
   /// [timeout] is for slow answers (the AI tutor); other requests keep the default.
   Future<ApiResult> post(String path, {Object? body, bool public = false, String? token, Duration? timeout}) =>

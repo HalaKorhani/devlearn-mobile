@@ -177,6 +177,16 @@ class _SignupScreenState extends ConsumerState<SignupScreen> with SubmitState {
           contentPadding: EdgeInsets.zero,
           title: const Text('I agree to the Terms and Privacy Policy'),
         ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          children: [
+            TextButton(onPressed: () => context.push(Routes.legal('terms')), child: const Text('Read the Terms')),
+            TextButton(
+              onPressed: () => context.push(Routes.legal('privacy')),
+              child: const Text('Read the Privacy Policy'),
+            ),
+          ],
+        ),
         Messages(error: error),
         SubmitButton(label: 'Create account', busy: busy, onPressed: _create),
         TextButton(

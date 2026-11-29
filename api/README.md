@@ -58,7 +58,7 @@ ones marked public.
 | `POST /auth/register`, `verify`, `resend`, `login`, `refresh`, `forgot-password` | yes |
 | `POST /auth/reset-password` (needs the session from a recovery code), `change-password`, `logout` | no |
 | `GET /auth/me` | no |
-| `GET`, `PATCH /profile` | no |
+| `GET`, `PATCH /profile`; `POST /profile/avatar` (JPG, PNG, WebP, 2 MB) | no |
 | `GET /health` | yes |
 | `POST /devices/register`, `DELETE /devices`; `GET`, `PUT /settings/notifications` | no |
 | `GET /onboarding/catalog`, `preview`; `POST /onboarding` | no |

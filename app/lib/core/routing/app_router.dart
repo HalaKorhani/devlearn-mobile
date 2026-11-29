@@ -24,6 +24,7 @@ import '../../features/quiz/presentation/result_screen.dart';
 import '../../features/tracks/presentation/track_screen.dart';
 import '../../features/tracks/presentation/tracks_screen.dart';
 import '../../features/tutor/presentation/tutor_screen.dart';
+import '../../features/legal/legal_screen.dart';
 import '../../features/profile/domain/profile.dart';
 import '../../features/profile/presentation/edit_screens.dart';
 import '../../features/profile/presentation/notification_settings_screen.dart';
@@ -32,6 +33,8 @@ import 'routes.dart';
 
 /// Where the visitor must go instead of [path], or null to stay.
 String? authRedirect(AuthState auth, String path) {
+  // anyone may read the Terms and Privacy pages
+  if (path.startsWith('/legal/')) return null;
   switch (auth) {
     case AuthStarting() || AuthUnreachable():
       return path == Routes.splash ? null : Routes.splash;
@@ -95,6 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/interview/plans/:id/top', builder: (_, s) => PracticeScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/interview/sessions/:id', builder: (_, s) => PracticeScreen(sessionId: s.pathParameters['id']!)),
       GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationSettingsScreen()),
+      GoRoute(path: '/legal/:slug', builder: (_, s) => LegalScreen(slug: s.pathParameters['slug']!)),
       // outside the shell, so Home can open a track on top of itself
       GoRoute(path: '/tracks/:slug', builder: (_, s) => TrackScreen(slug: s.pathParameters['slug']!)),
       StatefulShellRoute.indexedStack(

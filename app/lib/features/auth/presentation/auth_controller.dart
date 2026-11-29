@@ -5,14 +5,25 @@ import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/push/push_registration.dart';
 import '../../../core/push/push_service.dart';
+import '../../../core/storage/response_cache.dart';
 import '../../../core/storage/token_store.dart';
 import '../data/auth_repository.dart';
 import '../domain/account.dart';
 
 final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 
+/// Null until main() provides one (tests run without).
+final responseCacheProvider = Provider<ResponseCache?>((ref) => null);
+
+/// True after a request could not reach the server.
+final offlineProvider = StateProvider<bool>((ref) => false);
+
 final apiClientProvider = Provider<ApiClient>(
-  (ref) => ApiClient(baseUrl: AppConfig.apiBaseUrl, tokens: ref.watch(tokenStoreProvider)),
+  (ref) => ApiClient(
+    baseUrl: AppConfig.apiBaseUrl,
+    tokens: ref.watch(tokenStoreProvider),
+    cache: ref.watch(responseCacheProvider),
+  ),
 );
 
 final pushRegistrationProvider = Provider<PushRegistration>(
@@ -62,9 +73,16 @@ class AuthController extends Notifier<AuthState> {
   AuthRepository get _repo => ref.read(authRepositoryProvider);
   TokenStore get _tokens => ref.read(tokenStoreProvider);
 
+  ResponseCache? get _cache => ref.read(responseCacheProvider);
+
+  static const _accountKey = 'account';
+
   @override
   AuthState build() {
-    ref.watch(apiClientProvider).onSessionEnded = (message) {
+    final api = ref.watch(apiClientProvider);
+    api.onReachability = (online) => ref.read(offlineProvider.notifier).state = !online;
+    api.onSessionEnded = (message) {
+      _cache?.clear();
       // the server cannot be told any more; a dead token is removed by the sender
       ref.read(pushRegistrationProvider).unregister(tellServer: false);
       state = AuthSignedOut(message);
@@ -88,7 +106,10 @@ class AuthController extends Notifier<AuthState> {
         await _tokens.clear();
         state = AuthSignedOut(e.message);
       } else {
-        state = AuthUnreachable(e.message);
+        // with a saved copy of the account the learner can still read what was seen before
+        final known = await _cache?.read(_accountKey);
+        ref.read(offlineProvider.notifier).state = true;
+        state = known == null ? AuthUnreachable(e.message) : AuthSignedIn(Account.fromJson(known));
       }
     }
   }
@@ -149,13 +170,23 @@ class AuthController extends Notifier<AuthState> {
       // offline or already ended: forgetting the tokens still logs this device out
     }
     await _tokens.clear();
+    await _cache?.clear();
+    ref.read(offlineProvider.notifier).state = false;
     state = const AuthSignedOut();
   }
 
-  void accountChanged(Account account) => state = AuthSignedIn(account);
+  void accountChanged(Account account) {
+    _cache?.write(_accountKey, account.toJson());
+    state = AuthSignedIn(account);
+  }
 
   Future<void> _accept(SignedIn result) async {
     await _tokens.write(result.session);
+    // never show one learner what another one saw on this phone
+    final known = await _cache?.read(_accountKey);
+    if (known != null && known['id'] != result.account.id) await _cache?.clear();
+    await _cache?.write(_accountKey, result.account.toJson());
+    ref.read(offlineProvider.notifier).state = false;
     ref.read(codeFlowProvider.notifier).state = null;
     state = AuthSignedIn(result.account);
   }

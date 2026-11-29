@@ -3,6 +3,8 @@
 // ignore_for_file: deprecated_member_use
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -14,9 +16,10 @@ const _channel = AndroidNotificationDetails(
   channelDescription: 'Study reminders, unlocked topics and daily tips',
   importance: Importance.high,
   priority: Priority.high,
+  color: Color(0xFF832161),
 );
 
-const _settings = InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher'));
+const _settings = InitializationSettings(android: AndroidInitializationSettings('ic_notification'));
 
 /// The website's sender sends data-only messages (title, body, url), so the app draws the notification itself.
 /// A message that already carries a notification (a test from the Firebase console) is shown by the system.

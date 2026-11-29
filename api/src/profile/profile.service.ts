@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { AuthUser } from '../auth/auth.types';
 import { SupabaseService } from '../supabase/supabase.service';
+import { AVATAR_BUCKET, avatarPath, avatarPathFromUrl } from '../web/avatar';
 import { UpdateProfileDto } from './profile.dto';
 
 const COLUMNS = 'id, first_name, last_name, email, avatar_url, timezone, language, gender, country, show_in_rankings';
@@ -70,6 +71,34 @@ export class ProfileService {
       if (error.code === 'P0001') throw new BadRequestException(error.message);
       throw new ServiceUnavailableException('Could not save your profile. Please try again.');
     }
+    return toProfile(data as ProfileRow);
+  }
+
+  /** Stores a new picture in the learner's own folder, points the profile at it and removes the old one. */
+  async setAvatar(user: AuthUser, file: Buffer, type: string) {
+    const now = await this.row(user);
+    const storage = this.supabase.asUser(user.accessToken).storage.from(AVATAR_BUCKET);
+    const path = avatarPath(user.id, type);
+    const upload = await storage.upload(path, file, { contentType: type, upsert: false });
+    if (upload.error) throw new ServiceUnavailableException('Could not upload the photo. Please try again.');
+    const url = storage.getPublicUrl(path).data.publicUrl;
+    const { data, error } = await this.supabase.asUser(user.accessToken).rpc('save_profile', {
+      p_first_name: now.first_name ?? '',
+      p_last_name: now.last_name ?? '',
+      p_timezone: now.timezone ?? 'UTC',
+      p_language: now.language ?? 'en',
+      p_gender: now.gender ?? '',
+      p_country: now.country ?? '',
+      p_avatar_url: url,
+    });
+    if (error) {
+      await storage.remove([path]); // do not leave a picture nothing points at
+      if (error.code === 'P0001') throw new BadRequestException(error.message);
+      throw new ServiceUnavailableException('Could not save your photo. Please try again.');
+    }
+    // removing the previous picture is a courtesy: a failure is ignored
+    const old = avatarPathFromUrl(now.avatar_url, user.id);
+    if (old) await storage.remove([old]).catch(() => undefined);
     return toProfile(data as ProfileRow);
   }
 

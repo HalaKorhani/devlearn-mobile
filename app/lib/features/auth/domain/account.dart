@@ -25,6 +25,15 @@ class Account {
   final String? avatarUrl;
   final bool onboardingDone;
 
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'email': email,
+        'firstName': firstName,
+        'lastName': lastName,
+        'avatarUrl': avatarUrl,
+        'onboardingDone': onboardingDone,
+      };
+
   Account copyWith({String? firstName, String? lastName, bool? onboardingDone}) => Account(
         id: id,
         email: email,

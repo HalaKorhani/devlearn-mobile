@@ -1,0 +1,264 @@
+{
+ "updated": "6 November 2026",
+ "draft": true,
+ "documents": [
+  {
+   "slug": "terms",
+   "title": "Terms of Use",
+   "intro": "These terms explain the rules for using DevLearn. By creating an account or using the service you agree to them. If you do not agree, please do not use DevLearn.",
+   "sections": [
+    {
+     "id": "service",
+     "heading": "What DevLearn is",
+     "paragraphs": [
+      "DevLearn is a learning platform for developers. It offers learning tracks, lessons and quizzes, an AI tutor, a CV builder with job tailoring, and interview practice. Some parts of the service are still being built, and some content is sample content that will change."
+     ]
+    },
+    {
+     "id": "account",
+     "heading": "Your account",
+     "bullets": [
+      "You must be at least 16 years old to create an account.",
+      "Give true information and keep it up to date.",
+      "Keep your password secret. You are responsible for what happens under your account.",
+      "One account is for one person. Do not share it."
+     ]
+    },
+    {
+     "id": "use",
+     "heading": "How you may use the service",
+     "paragraphs": [
+      "Use DevLearn for your own learning and job preparation. Please do not:"
+     ],
+     "bullets": [
+      "break the law, or use the service to harm or harass anyone;",
+      "enter another person's personal data without the right to do so;",
+      "try to get into other people's accounts, or to disrupt or overload the service;",
+      "copy the service or its content in bulk with automated tools;",
+      "work around limits, such as the daily limits on AI features."
+     ]
+    },
+    {
+     "id": "content",
+     "heading": "Your content",
+     "paragraphs": [
+      "The things you enter, such as your CVs, belong to you. You allow us to store and process them only to run the service for you. This includes sending the text needed for a request to our AI provider when you use an AI feature (see the Privacy Policy).",
+      "You are responsible for your CVs being accurate. Check every CV before you send it to an employer."
+     ]
+    },
+    {
+     "id": "ai",
+     "heading": "AI features",
+     "paragraphs": [
+      "AI features, such as the tutor, CV tailoring and CV import, can be wrong or incomplete. Treat their output as a suggestion and review it yourself. We do not promise any result, such as an interview or a job.",
+      "AI features may be free for a limited number of uses. We can change these limits."
+     ]
+    },
+    {
+     "id": "learning",
+     "heading": "Learning content",
+     "paragraphs": [
+      "The lessons, quizzes and other content on DevLearn are for education only. They stay the property of DevLearn or its authors. You may use them for your own, non-commercial learning, but not copy or sell them."
+     ]
+    },
+    {
+     "id": "changes-service",
+     "heading": "Changes and availability",
+     "paragraphs": [
+      "We may change, pause or stop parts of the service. We will try to warn you about big changes. The service is provided as it is, and we cannot promise that it is always available or free of errors."
+     ]
+    },
+    {
+     "id": "ending",
+     "heading": "Ending your account",
+     "paragraphs": [
+      "You can delete your account at any time in Settings, under Security. Deleting is immediate and cannot be undone.",
+      "We may suspend or close an account that breaks these terms or puts others or the service at risk."
+     ]
+    },
+    {
+     "id": "liability",
+     "heading": "Our responsibility",
+     "paragraphs": [
+      "As far as the law allows, we are not responsible for indirect losses, such as lost opportunities, that come from using the service. Nothing in these terms removes a right that the law does not allow us to remove."
+     ]
+    },
+    {
+     "id": "changes-terms",
+     "heading": "Changes to these terms",
+     "paragraphs": [
+      "We may update these terms. The date at the top shows the latest version. If a change is important, we will tell you in the app or by email. If you keep using the service after a change, you accept the new terms."
+     ]
+    },
+    {
+     "id": "law",
+     "heading": "Governing law",
+     "paragraphs": [
+      "These terms are governed by the laws of Lebanon."
+     ]
+    },
+    {
+     "id": "contact",
+     "heading": "Contact",
+     "paragraphs": [
+      "Questions about these terms: Halakorhani64@gmail.com"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "privacy",
+   "title": "Privacy Policy",
+   "intro": "This policy explains what personal data DevLearn collects, why, who helps us handle it, and the choices you have. We keep it in plain language and describe only what the service really does.",
+   "sections": [
+    {
+     "id": "who",
+     "heading": "Who we are",
+     "paragraphs": [
+      "DevLearn runs this service. For any privacy question or request, write to Halakorhani64@gmail.com."
+     ]
+    },
+    {
+     "id": "collect",
+     "heading": "What we collect",
+     "bullets": [
+      "Account: your name, your email address and your password. The password is stored only as a one-way hash by our login provider, so nobody can read it.",
+      "Profile details you choose to add: a profile photo, gender, country, time zone and language.",
+      "Learning: the tracks you join, your lesson and quiz progress, streaks, skills, goals and daily preferences.",
+      "CVs: the contact details, summary, experience, education, projects, skills and languages you enter, your tailoring history, and the text read from a PDF when you import a CV.",
+      "Notifications: your choices about which messages you want, a record of the messages sent to you, and, if you turn on browser notifications, a device token and the name of your browser.",
+      "AI use: which AI feature you used and when, how much text was used and what it cost, so that we can enforce limits.",
+      "Technical data: login sessions, and the IP address and browser details that our hosting and login providers keep for security."
+     ]
+    },
+    {
+     "id": "use",
+     "heading": "How we use it",
+     "bullets": [
+      "To run the service: your account, your learning plan, your CVs and your progress.",
+      "To send reminders and updates, only the ones you have switched on.",
+      "To enforce limits and keep the service safe and working.",
+      "To fix problems and improve the service."
+     ],
+     "paragraphs": [
+      "We do not sell your data and we do not show advertising."
+     ]
+    },
+    {
+     "id": "ai",
+     "heading": "AI features",
+     "paragraphs": [
+      "When you use CV import, CV tailoring or the tutor, we send the text needed for that request to our AI provider, OpenAI, and show you the result. We send only what the request needs. The provider handles it under its own terms.",
+      "Please do not put information in these features that you would not want to share, such as ID numbers or health details."
+     ]
+    },
+    {
+     "id": "share",
+     "heading": "Who helps us handle your data",
+     "paragraphs": [
+      "We use these providers to run the service. They process data for us and only for this purpose."
+     ],
+     "bullets": [
+      "Supabase: our database, login, file storage and server functions. Our project is hosted in the EU (Ireland).",
+      "Google Firebase Cloud Messaging: delivers browser notifications. It receives your device token and the text of the notification.",
+      "OpenAI: the AI features described above.",
+      "Google Fonts: the fonts on our pages are loaded from Google, so Google can see your IP address when a page loads."
+     ]
+    },
+    {
+     "id": "keep",
+     "heading": "How long we keep it",
+     "paragraphs": [
+      "We keep your data while your account exists. When you delete your account, your profile, learning data, CVs, preferences, devices and uploaded files are removed immediately.",
+      "A few records stay without any link to you: records of AI use (used for costs and limits), reports about lessons, and content written by our staff. Our hosting provider may keep backups for a limited time before they are overwritten."
+     ]
+    },
+    {
+     "id": "choices",
+     "heading": "Your choices and rights",
+     "bullets": [
+      "See and change your profile, learning plan and CVs in the app.",
+      "Choose which notifications you get in Settings, under Notifications, and turn off browser notifications at any time.",
+      "Delete your account and all your data in Settings, under Security.",
+      "Ask us for a copy of your data, or to correct or limit how we use it, by writing to Halakorhani64@gmail.com.",
+      "You can also complain to your local data protection authority."
+     ]
+    },
+    {
+     "id": "security",
+     "heading": "Security",
+     "paragraphs": [
+      "Data travels over encrypted connections. Each account can only read its own data. Passwords are never stored in a readable form. No system is perfectly safe, so please use a strong, unique password."
+     ]
+    },
+    {
+     "id": "age",
+     "heading": "Age",
+     "paragraphs": [
+      "DevLearn is for people who are at least 16 years old. If we learn that someone younger has an account, we will delete it."
+     ]
+    },
+    {
+     "id": "transfers",
+     "heading": "Data sent to other countries",
+     "paragraphs": [
+      "Our main data is stored in the EU. Some providers, such as Google and OpenAI, may process data in other countries, including the United States, under their own safeguards."
+     ]
+    },
+    {
+     "id": "changes",
+     "heading": "Changes to this policy",
+     "paragraphs": [
+      "We may update this policy. The date at the top shows the latest version. If a change is important, we will tell you in the app or by email."
+     ]
+    },
+    {
+     "id": "contact",
+     "heading": "Contact",
+     "paragraphs": [
+      "Privacy questions and requests: Halakorhani64@gmail.com"
+     ]
+    }
+   ]
+  },
+  {
+   "slug": "cookies",
+   "title": "Cookie Policy",
+   "intro": "Cookies are small pieces of data a website keeps in your browser. This page explains what DevLearn stores in your browser and why. It also covers similar storage, such as local storage.",
+   "sections": [
+    {
+     "id": "essential",
+     "heading": "What we use",
+     "bullets": [
+      "Sign-in cookies: they keep you logged in while you use the app. Without them you would have to log in on every page. These are essential.",
+      "Your theme: your choice of light, dark or system is saved in your browser's local storage, so the app looks the same next time.",
+      "Temporary sign-up data: while you create an account, your email and chosen tracks are kept in your browser for that visit only, so the steps can continue.",
+      "Browser notifications: if you turn them on, your browser keeps a service worker and a device token so that notifications can reach you. You can turn this off in Settings."
+     ]
+    },
+    {
+     "id": "third",
+     "heading": "Third parties",
+     "paragraphs": [
+      "Our pages load fonts from Google Fonts. This means Google can see your IP address when a page loads. We do not use any advertising or analytics cookies."
+     ]
+    },
+    {
+     "id": "control",
+     "heading": "Your control",
+     "bullets": [
+      "You can delete or block cookies and stored data in your browser settings. If you remove the sign-in cookies, you will be logged out.",
+      "You can block notifications for this site in your browser's site settings."
+     ]
+    },
+    {
+     "id": "more",
+     "heading": "More information",
+     "paragraphs": [
+      "See our Privacy Policy for how we handle personal data. Questions about cookies: Halakorhani64@gmail.com"
+     ]
+    }
+   ]
+  }
+ ]
+}

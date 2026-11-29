@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
@@ -11,6 +14,14 @@ class ProfileRepository {
 
   Future<Profile> load() async =>
       Profile.fromJson((await _api.get('/profile')).map['profile'] as Map<String, dynamic>);
+
+  /// [bytes] is the picture, already made small by the picker. A form can only be sent once, so it is built per try.
+  Future<String?> setAvatar(Uint8List bytes, String name) async => (await _api.post(
+        '/profile/avatar',
+        body: () => FormData.fromMap({'file': MultipartFile.fromBytes(bytes, filename: name)}),
+        timeout: const Duration(seconds: 90),
+      ))
+          .message;
 
   Future<(Profile, String?)> save(Profile p) async {
     final res = await _api.patch('/profile', body: p.toUpdate());

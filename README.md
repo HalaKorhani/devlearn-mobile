@@ -9,7 +9,7 @@ Flutter app (app/)  ->  NestJS API (api/)  ->  the website's Supabase project
 The app holds no Supabase key and never talks to Supabase. The API acts as the logged-in learner (anon key + the learner's
 token), so the database's own rules apply exactly as on the website. No database changes. See `docs/ANALYSIS.md`.
 
-## What works (Phases 1, 2a to 2d, and notifications)
+## What works (Phases 1 to 3, except putting it online)
 
 - Create account with an emailed code, log in, stay logged in, log out
 - Forgot password with an emailed code
@@ -22,17 +22,15 @@ token), so the database's own rules apply exactly as on the website. No database
 - CV builder: create, edit with autosave, templates, ATS score, PDF preview and share, import a PDF, tailor to a job, history
 - Interview prep: plan from a job post, sessions, questions, typed answers with AI score, self-rating, outcome
 - Push notifications from the website's sender, opening the matching screen; on/off choices under Profile > Notifications
+- App icon and splash screen, Terms / Privacy / Cookie pages (the website's text, copied into `app/assets/legal/`)
+- Profile photo upload
+- Offline: the last Home, tracks, lessons, profile, CV list and interview plans stay readable, with a banner
 
 Spoken answers are not in the app (the website's voice feature is switched off).
 The API reuses the website's calculation code (`api/src/web/`); copy it again when the website changes.
 
-## Next
 
-| Phase | Contents |
-|---|---|
-| 3 | Avatar and CV uploads, push notifications, offline, tablets, deployment |
-
-Also still missing: the Terms and Privacy checkbox does not link to the pages yet.
+Not done: hosting the API, tablet-specific layouts, release signing, store publishing, iOS build.
 
 ## Run it
 
