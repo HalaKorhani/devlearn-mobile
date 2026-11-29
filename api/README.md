@@ -66,6 +66,9 @@ ones marked public.
 | `POST /enrollments`; `GET /topics/:id`, `/lessons/:id`; `POST /lessons/:id/complete` | no |
 | `GET /quizzes/:id`, `review`, `leaderboard`; `POST /quizzes/:id/attempts`, `/attempts/:id/answers`, `finish` | no |
 | `GET`, `POST /lessons/:id/tutor`; `PUT /tutor/messages/:id/rating` | no |
+| `GET`, `POST /cvs`; `GET`, `PUT`, `DELETE /cvs/:id`; `PATCH .../name`; `POST .../template`, `duplicate`, `default` | no |
+| `POST /cvs/import` (PDF, 5 MB); `POST /cvs/:id/tailor/analyse`, `review`, `ai`, `apply` | no |
+| `GET /cv-templates`, `/cv-tailorings` | no |
 
 Rate limits per IP: 10 a minute on the sensitive auth routes, 120 a minute elsewhere.
 

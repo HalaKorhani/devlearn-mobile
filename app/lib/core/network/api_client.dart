@@ -58,10 +58,11 @@ class ApiClient {
     }
   }
 
+  /// A [body] that is a function is built for each attempt (an upload form can only be sent once).
   Future<ApiResult> _request(String method, String path, Object? body, String? token, [Duration? timeout]) async {
     final res = await _dio.request<Map<String, dynamic>>(
       path,
-      data: body,
+      data: body is Object? Function() ? body() : body,
       options: Options(
         method: method,
         receiveTimeout: timeout,

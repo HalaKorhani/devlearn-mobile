@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../learning/data/learning_repository.dart';
 
-/// The bottom bar (Career joins it with the CV builder). It also notes, at most once an hour, that the app is in use.
+/// The bottom bar. It also notes, at most once an hour, that the app is in use.
 class Shell extends ConsumerStatefulWidget {
   const Shell({super.key, required this.shell});
 
@@ -51,6 +51,7 @@ class _ShellState extends ConsumerState<Shell> {
           destinations: const [
             NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
             NavigationDestination(icon: Icon(Icons.map_outlined), selectedIcon: Icon(Icons.map), label: 'Tracks'),
+            NavigationDestination(icon: Icon(Icons.description_outlined), selectedIcon: Icon(Icons.description), label: 'CV'),
             NavigationDestination(icon: Icon(Icons.person_outline), selectedIcon: Icon(Icons.person), label: 'Profile'),
           ],
         ),

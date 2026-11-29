@@ -6,6 +6,11 @@ import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/auth/presentation/login_signup_screens.dart';
 import '../../features/auth/presentation/password_screens.dart';
 import '../../features/auth/presentation/start_screens.dart';
+import '../../features/cv/presentation/cv_editor_screen.dart';
+import '../../features/cv/presentation/cv_list_screen.dart';
+import '../../features/cv/presentation/cv_preview_screen.dart';
+import '../../features/cv/presentation/history_screen.dart';
+import '../../features/cv/presentation/tailor_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
 import '../../features/home/presentation/shell.dart';
 import '../../features/lesson/presentation/lesson_screen.dart';
@@ -75,6 +80,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/lessons/:id/tutor', builder: (_, s) => TutorScreen(lessonId: s.pathParameters['id']!)),
       GoRoute(path: '/quizzes/:id', builder: (_, s) => QuizScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
       GoRoute(path: '/quizzes/:id/result', builder: (_, s) => ResultScreen(quizId: s.pathParameters['id']!)),
+      GoRoute(path: Routes.cvHistory, builder: (_, _) => const TailorHistoryScreen()),
+      GoRoute(path: '/cv/:id', builder: (_, s) => CvEditorScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
+      GoRoute(path: '/cv/:id/preview', builder: (_, s) => CvPreviewScreen(id: s.pathParameters['id']!)),
+      GoRoute(path: '/cv/:id/tailor', builder: (_, s) => TailorScreen(id: s.pathParameters['id']!)),
       // outside the shell, so Home can open a track on top of itself
       GoRoute(path: '/tracks/:slug', builder: (_, s) => TrackScreen(slug: s.pathParameters['slug']!)),
       StatefulShellRoute.indexedStack(
@@ -82,6 +91,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.tracks, builder: (_, _) => const TracksScreen())]),
+          StatefulShellBranch(routes: [GoRoute(path: Routes.cv, builder: (_, _) => const CvListScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen())]),
         ],
       ),

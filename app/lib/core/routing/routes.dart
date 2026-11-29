@@ -14,6 +14,11 @@ abstract class Routes {
   static String tutor(String lessonId) => '/lessons/$lessonId/tutor';
   static String quiz(String id) => '/quizzes/$id';
   static String quizResult(String id) => '/quizzes/$id/result';
+  static const cv = '/cv';
+  static const cvHistory = '/cv-history';
+  static String cvEdit(String id) => '/cv/$id';
+  static String cvPreview(String id) => '/cv/$id/preview';
+  static String cvTailor(String id) => '/cv/$id/tailor';
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
   static const changePassword = '/profile/password';
