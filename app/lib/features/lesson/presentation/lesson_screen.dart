@@ -6,7 +6,6 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/form_widgets.dart';
-import '../../home/presentation/home_screen.dart';
 import '../../learning/data/learning_repository.dart';
 import '../../learning/domain/models.dart';
 import 'block_view.dart';
@@ -88,6 +87,12 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
         ],
       )),
       for (final block in lesson.blocks) gap(BlockView(block)),
+      if (lesson.tutorEnabled)
+        gap(OutlinedButton.icon(
+          onPressed: () => context.push(Routes.tutor(lesson.id)),
+          icon: const Icon(Icons.forum_outlined),
+          label: const Text('Ask the AI tutor'),
+        )),
       if (lesson.faqs.isNotEmpty) ...[
         const SectionTitle('Common questions'),
         gap(Card(
@@ -132,7 +137,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> {
           else if (lesson.quiz != null)
             Expanded(
               child: OutlinedButton.icon(
-                onPressed: quizOpen ? () => quizComingSoon(context) : null,
+                onPressed: quizOpen ? () => context.push(Routes.quiz(lesson.quiz!.id)) : null,
                 icon: Icon(quizOpen ? Icons.quiz_outlined : Icons.lock_outline),
                 label: const Text('Topic quiz'),
               ),

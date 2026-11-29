@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/widgets/async_view.dart';
-import '../../home/presentation/home_screen.dart';
 import '../../learning/data/learning_repository.dart';
 import '../../learning/domain/models.dart';
 
@@ -187,7 +186,7 @@ class _TopicLessons extends ConsumerWidget {
                 subtitle: Text(topic.quizPassed
                     ? 'Passed'
                     : '${topic.quiz!.questions} questions · pass ${topic.quiz!.passMark}%'),
-                onTap: () => quizComingSoon(context),
+                onTap: () => context.push(Routes.quiz(topic.quiz!.id)),
               ),
           ],
         ),

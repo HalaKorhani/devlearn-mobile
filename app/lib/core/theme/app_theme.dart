@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Colors copied from the website (src/design-system/tokens.css).
@@ -50,6 +51,9 @@ ThemeData buildTheme(Brightness brightness, {bool webFonts = true}) {
     scaffoldBackgroundColor: dark ? const Color(0xFF17101C) : AppColors.ghost,
     textTheme: text,
     appBarTheme: AppBarTheme(
+      // the bar is transparent, so say which status bar icons can be read on it
+      systemOverlayStyle: (dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark)
+          .copyWith(statusBarColor: Colors.transparent),
       backgroundColor: Colors.transparent,
       foregroundColor: scheme.onSurface,
       elevation: 0,

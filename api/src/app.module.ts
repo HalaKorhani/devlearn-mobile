@@ -10,10 +10,12 @@ import { HealthController } from './health.controller';
 import { HomeModule } from './home/home.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { ProfileModule } from './profile/profile.module';
+import { QuizModule } from './quiz/quiz.module';
+import { TutorModule } from './tutor/tutor.module';
 import { SupabaseModule } from './supabase/supabase.module';
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]), SupabaseModule, AuthModule, ProfileModule, OnboardingModule, HomeModule, ContentModule],
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]), SupabaseModule, AuthModule, ProfileModule, OnboardingModule, HomeModule, ContentModule, QuizModule, TutorModule],
   controllers: [HealthController],
   providers: [
     // order matters: rate limit first, then the login check

@@ -3,7 +3,7 @@ import { AuthUser } from '../auth/auth.types';
 import { SupabaseService } from '../supabase/supabase.service';
 import { UpdateProfileDto } from './profile.dto';
 
-const COLUMNS = 'id, first_name, last_name, email, avatar_url, timezone, language, gender, country';
+const COLUMNS = 'id, first_name, last_name, email, avatar_url, timezone, language, gender, country, show_in_rankings';
 
 interface ProfileRow {
   id: string;
@@ -15,6 +15,7 @@ interface ProfileRow {
   language: string | null;
   gender: string | null;
   country: string | null;
+  show_in_rankings?: boolean;
 }
 
 @Injectable()
@@ -48,7 +49,13 @@ export class ProfileService {
 
   /** Saves through the same database function as the website, which always writes every column. */
   async update(user: AuthUser, dto: UpdateProfileDto) {
+    if (dto.showInRankings !== undefined) {
+      // the website writes this column directly too; the rest goes through save_profile
+      const { error } = await this.supabase.asUser(user.accessToken).from('profiles').update({ show_in_rankings: dto.showInRankings }).eq('id', user.id);
+      if (error) throw new ServiceUnavailableException('Could not save your profile. Please try again.');
+    }
     const now = await this.row(user);
+    if (Object.entries(dto).every(([key, value]) => key === 'showInRankings' || value === undefined)) return toProfile(now);
     const { data, error } = await this.supabase.asUser(user.accessToken).rpc('save_profile', {
       p_first_name: dto.firstName ?? now.first_name ?? '',
       p_last_name: dto.lastName ?? now.last_name ?? '',
@@ -83,4 +90,5 @@ const toProfile = (r: ProfileRow) => ({
   language: r.language ?? 'en',
   gender: r.gender,
   country: r.country,
+  showInRankings: r.show_in_rankings !== false,
 });

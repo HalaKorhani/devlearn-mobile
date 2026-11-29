@@ -64,6 +64,8 @@ ones marked public.
 | `GET /home`; `POST /visits`; `PUT`, `DELETE /tips/:id/save` | no |
 | `GET /domains`, `/technologies` (`page`, `limit`, `domainId`, `search`), `/technologies/:slug`, `/search` | no |
 | `POST /enrollments`; `GET /topics/:id`, `/lessons/:id`; `POST /lessons/:id/complete` | no |
+| `GET /quizzes/:id`, `review`, `leaderboard`; `POST /quizzes/:id/attempts`, `/attempts/:id/answers`, `finish` | no |
+| `GET`, `POST /lessons/:id/tutor`; `PUT /tutor/messages/:id/rating` | no |
 
 Rate limits per IP: 10 a minute on the sensitive auth routes, 120 a minute elsewhere.
 

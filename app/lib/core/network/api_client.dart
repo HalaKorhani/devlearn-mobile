@@ -29,8 +29,9 @@ class ApiClient {
 
   Future<ApiResult> get(String path) => _send('GET', path);
 
-  Future<ApiResult> post(String path, {Object? body, bool public = false, String? token}) =>
-      _send('POST', path, body: body, public: public, token: token);
+  /// [timeout] is for slow answers (the AI tutor); other requests keep the default.
+  Future<ApiResult> post(String path, {Object? body, bool public = false, String? token, Duration? timeout}) =>
+      _send('POST', path, body: body, public: public, token: token, timeout: timeout);
 
   Future<ApiResult> patch(String path, {Object? body}) => _send('PATCH', path, body: body);
 
@@ -39,15 +40,16 @@ class ApiClient {
   Future<ApiResult> delete(String path) => _send('DELETE', path);
 
   /// [public] sends no token. [token] sends this one instead of the stored session's (password reset).
-  Future<ApiResult> _send(String method, String path, {Object? body, bool public = false, String? token}) async {
+  Future<ApiResult> _send(String method, String path,
+      {Object? body, bool public = false, String? token, Duration? timeout}) async {
     final stored = public || token != null ? null : await tokens.read();
     try {
-      return await _request(method, path, body, token ?? stored?.accessToken);
+      return await _request(method, path, body, token ?? stored?.accessToken, timeout);
     } on DioException catch (e) {
       if (e.response?.statusCode != 401 || stored == null) throw ApiException.from(e);
       final session = await _renew(stored);
       try {
-        return await _request(method, path, body, session.accessToken);
+        return await _request(method, path, body, session.accessToken, timeout);
       } on DioException catch (again) {
         final error = ApiException.from(again);
         if (again.response?.statusCode == 401) await _end(error.message);
@@ -56,11 +58,15 @@ class ApiClient {
     }
   }
 
-  Future<ApiResult> _request(String method, String path, Object? body, String? token) async {
+  Future<ApiResult> _request(String method, String path, Object? body, String? token, [Duration? timeout]) async {
     final res = await _dio.request<Map<String, dynamic>>(
       path,
       data: body,
-      options: Options(method: method, headers: {if (token != null) 'Authorization': 'Bearer $token'}),
+      options: Options(
+        method: method,
+        receiveTimeout: timeout,
+        headers: {if (token != null) 'Authorization': 'Bearer $token'},
+      ),
     );
     return ApiResult(res.data?['data'], res.data?['message'] as String?);
   }

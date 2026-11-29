@@ -11,6 +11,9 @@ abstract class Routes {
   static const tracks = '/tracks';
   static String track(String slug) => '/tracks/${Uri.encodeComponent(slug)}';
   static String lesson(String id) => '/lessons/$id';
+  static String tutor(String lessonId) => '/lessons/$lessonId/tutor';
+  static String quiz(String id) => '/quizzes/$id';
+  static String quizResult(String id) => '/quizzes/$id/result';
   static const profile = '/profile';
   static const editProfile = '/profile/edit';
   static const changePassword = '/profile/password';

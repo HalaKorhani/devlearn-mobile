@@ -10,8 +10,11 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/home/presentation/shell.dart';
 import '../../features/lesson/presentation/lesson_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
+import '../../features/quiz/presentation/quiz_screen.dart';
+import '../../features/quiz/presentation/result_screen.dart';
 import '../../features/tracks/presentation/track_screen.dart';
 import '../../features/tracks/presentation/tracks_screen.dart';
+import '../../features/tutor/presentation/tutor_screen.dart';
 import '../../features/profile/domain/profile.dart';
 import '../../features/profile/presentation/edit_screens.dart';
 import '../../features/profile/presentation/profile_screen.dart';
@@ -69,6 +72,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.onboarding, builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/lessons/:id', builder: (_, s) => LessonScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
+      GoRoute(path: '/lessons/:id/tutor', builder: (_, s) => TutorScreen(lessonId: s.pathParameters['id']!)),
+      GoRoute(path: '/quizzes/:id', builder: (_, s) => QuizScreen(key: ValueKey(s.pathParameters['id']), id: s.pathParameters['id']!)),
+      GoRoute(path: '/quizzes/:id/result', builder: (_, s) => ResultScreen(quizId: s.pathParameters['id']!)),
       // outside the shell, so Home can open a track on top of itself
       GoRoute(path: '/tracks/:slug', builder: (_, s) => TrackScreen(slug: s.pathParameters['slug']!)),
       StatefulShellRoute.indexedStack(

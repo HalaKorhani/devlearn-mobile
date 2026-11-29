@@ -25,6 +25,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with Subm
   late String _gender = widget.profile.gender ?? '';
   late String _timezone = widget.profile.timezone;
   late String _language = widget.profile.language;
+  late bool _ranked = widget.profile.showInRankings;
 
   @override
   void dispose() {
@@ -44,6 +45,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with Subm
             language: _language,
             gender: _gender,
             country: _country,
+            showInRankings: _ranked,
           ));
       if (!mounted) return;
       final auth = ref.read(authControllerProvider);
@@ -102,6 +104,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> with Subm
               _select('Gender', _gender, {'': 'Not set', ...genders}, (v) => _gender = v),
               _select('Time zone', _timezone, zones, (v) => _timezone = v),
               _select('Language', _language, languages, (v) => _language = v),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Show me in quiz rankings'),
+                subtitle: const Text('Your name appears as your first name and initial.'),
+                value: _ranked,
+                onChanged: (v) => setState(() => _ranked = v),
+              ),
             ],
           ),
         ),

@@ -8,6 +8,7 @@ class Profile {
     this.gender,
     this.country,
     this.avatarUrl,
+    this.showInRankings = true,
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) => Profile(
@@ -19,6 +20,7 @@ class Profile {
         gender: json['gender'] as String?,
         country: json['country'] as String?,
         avatarUrl: json['avatarUrl'] as String?,
+        showInRankings: json['showInRankings'] != false,
       );
 
   final String email;
@@ -29,6 +31,7 @@ class Profile {
   final String? gender;
   final String? country;
   final String? avatarUrl;
+  final bool showInRankings;
 
   /// What PATCH /profile accepts. An empty gender or country clears it.
   Map<String, dynamic> toUpdate() => {
@@ -38,6 +41,7 @@ class Profile {
         'language': language,
         'gender': gender ?? '',
         'country': country ?? '',
+        'showInRankings': showInRankings,
       };
 }
 

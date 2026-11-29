@@ -206,12 +206,13 @@ class Lesson {
         readingMin = l['readingMin'] as int? ?? 1,
         exerciseMin = l['exerciseMin'] as int? ?? 0,
         completed = l['status'] == 'completed',
+        tutorEnabled = l['tutorEnabled'] == true,
         blocks = listOf(l['blocks'], Block.new),
         faqs = [for (final f in l['faqs'] as List? ?? const []) f as Json];
 
   final String id, title, topicName, technologyName;
   final int readingMin, exerciseMin;
-  final bool completed;
+  final bool completed, tutorEnabled;
   final List<Block> blocks;
   final List<Json> faqs;
   final List<LessonSummary> siblings;

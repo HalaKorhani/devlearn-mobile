@@ -9,7 +9,7 @@ Flutter app (app/)  ->  NestJS API (api/)  ->  the website's Supabase project
 The app holds no Supabase key and never talks to Supabase. The API acts as the logged-in learner (anon key + the learner's
 token), so the database's own rules apply exactly as on the website. No database changes. See `docs/ANALYSIS.md`.
 
-## What works (Phases 1 and 2a)
+## What works (Phases 1, 2a and 2b)
 
 - Create account with an emailed code, log in, stay logged in, log out
 - Forgot password with an emailed code
@@ -17,15 +17,16 @@ token), so the database's own rules apply exactly as on the website. No database
 - Admin accounts are refused, as on the website
 - Light and dark theme with the website's colors and fonts
 - Onboarding, Home, Tracks with search, track levels and topics, lesson reader, mark complete, save a tip
+- Topic quizzes with timer and resume, results with review and rankings, hide yourself from rankings
+- AI tutor in a lesson, with the website's question limits
 
-Quizzes are not in the app yet: their buttons say so. The "Your interview" card is information only.
+The "Your interview" card is information only.
 The API reuses the website's calculation code (`api/src/web/`); copy it again when the website changes.
 
 ## Next
 
 | Phase | Contents |
 |---|---|
-| 2b | Quizzes and rankings, AI tutor |
 | 2c | CV builder |
 | 2d | Interview prep |
 | 3 | Avatar and CV uploads, push notifications, offline, tablets, deployment |

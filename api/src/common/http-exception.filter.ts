@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus, Logger } from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
 import { Response } from 'express';
 
 /** Turns every error into the same envelope. Unexpected errors are logged and never described to the caller. */
@@ -22,7 +23,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       } else if (detail) {
         message = detail;
       }
-      if (status === HttpStatus.TOO_MANY_REQUESTS) message = 'Too many attempts. Please wait a minute and try again.';
+      // only our own rate limit: another 429 (the tutor's question limit) explains itself
+      if (exception instanceof ThrottlerException) message = 'Too many attempts. Please wait a minute and try again.';
     } else {
       this.logger.error(exception instanceof Error ? (exception.stack ?? exception.message) : String(exception));
     }

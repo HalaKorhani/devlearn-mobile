@@ -9,11 +9,6 @@ import '../../learning/data/learning_repository.dart';
 import '../../learning/domain/models.dart';
 import '../../lesson/presentation/block_view.dart';
 
-/// Quizzes come in the next phase.
-void quizComingSoon(BuildContext context) => ScaffoldMessenger.of(context)
-  ..hideCurrentSnackBar()
-  ..showSnackBar(const SnackBar(content: Text('Quizzes are coming to the app next. Take it on the website for now.')));
-
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
@@ -118,7 +113,7 @@ class _ContinueCard extends StatelessWidget {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: () =>
-                  track.nextIsQuiz ? quizComingSoon(context) : context.push(Routes.lesson(track.nextId)),
+                  context.push(track.nextIsQuiz ? Routes.quiz(track.nextId) : Routes.lesson(track.nextId)),
               child: Text(track.nextIsQuiz ? 'Topic quiz' : 'Continue'),
             ),
             TextButton(onPressed: () => context.push(Routes.track(track.slug)), child: const Text('See the track')),
@@ -148,7 +143,7 @@ class _UpNextTile extends StatelessWidget {
       subtitle: Text(item.subtitle),
       onTap: locked
           ? null
-          : () => item.kind == 'quiz' ? quizComingSoon(context) : context.push(Routes.lesson(item.id)),
+          : () => context.push(item.kind == 'quiz' ? Routes.quiz(item.id) : Routes.lesson(item.id)),
     );
   }
 }

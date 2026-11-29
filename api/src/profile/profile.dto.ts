@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsIn, IsNotEmpty, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsString, Matches, MaxLength, ValidateIf } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 /** Optional means "may be left out"; an explicit null is still checked (and refused). */
@@ -31,6 +31,10 @@ export class UpdateProfileDto {
   @ApiPropertyOptional({ enum: [...GENDERS, ''] })
   @sent('gender') @IsIn([...GENDERS, ''])
   gender?: string;
+
+  @ApiPropertyOptional({ description: 'Show me in quiz rankings' })
+  @sent('showInRankings') @IsBoolean()
+  showInRankings?: boolean;
 
   @ApiPropertyOptional({ example: 'LB' })
   @sent('country') @Matches(/^([A-Z]{2})?$/, { message: 'Country must be a two-letter code' })
