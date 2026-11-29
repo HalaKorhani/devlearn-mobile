@@ -60,6 +60,7 @@ ones marked public.
 | `GET /auth/me` | no |
 | `GET`, `PATCH /profile` | no |
 | `GET /health` | yes |
+| `POST /devices/register`, `DELETE /devices`; `GET`, `PUT /settings/notifications` | no |
 | `GET /onboarding/catalog`, `preview`; `POST /onboarding` | no |
 | `GET /home`; `POST /visits`; `PUT`, `DELETE /tips/:id/save` | no |
 | `GET /domains`, `/technologies` (`page`, `limit`, `domainId`, `search`), `/technologies/:slug`, `/search` | no |

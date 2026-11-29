@@ -23,6 +23,12 @@ flutter run --dart-define=API_BASE_URL=http://192.168.1.10:4000/api/v1
 
 Plain `http` works in Android debug builds and on the iOS local network only. Release builds need `https`.
 
+## Notifications
+
+Put your Firebase project's `google-services.json` (app id `com.devlearn.devlearn`, same project as the website) in
+`android/app/`. It is not committed. Without it the Android build fails; without Google Play services the app runs
+without notifications. iOS notifications are not set up.
+
 ## Test
 
 ```powershell

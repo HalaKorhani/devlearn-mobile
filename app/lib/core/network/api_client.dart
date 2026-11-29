@@ -38,7 +38,7 @@ class ApiClient {
   Future<ApiResult> put(String path, {Object? body, Duration? timeout}) =>
       _send('PUT', path, body: body, timeout: timeout);
 
-  Future<ApiResult> delete(String path) => _send('DELETE', path);
+  Future<ApiResult> delete(String path, {Object? body}) => _send('DELETE', path, body: body);
 
   /// [public] sends no token. [token] sends this one instead of the stored session's (password reset).
   Future<ApiResult> _send(String method, String path,

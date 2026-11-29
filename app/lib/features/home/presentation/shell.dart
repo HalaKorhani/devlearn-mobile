@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/push/push_service.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../learning/data/learning_repository.dart';
 
 /// The bottom bar. It also notes, at most once an hour, that the app is in use.
@@ -23,6 +25,19 @@ class _ShellState extends ConsumerState<Shell> {
     super.initState();
     _lifecycle;
     _ping();
+    // logged in and onboarded: ask about notifications, then open whatever notification was tapped
+    ref.read(pushRegistrationProvider).register();
+    _openTapped();
+  }
+
+  void _openTapped() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final path = ref.read(tappedNotificationProvider);
+      if (path == null) return;
+      ref.read(tappedNotificationProvider.notifier).state = null;
+      context.push(pushRoute(path));
+    });
   }
 
   @override
@@ -43,7 +58,11 @@ class _ShellState extends ConsumerState<Shell> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) {
+    ref.listen(tappedNotificationProvider, (_, path) {
+      if (path != null) _openTapped();
+    });
+    return Scaffold(
         body: widget.shell,
         bottomNavigationBar: NavigationBar(
           selectedIndex: widget.shell.currentIndex,
@@ -57,4 +76,5 @@ class _ShellState extends ConsumerState<Shell> {
           ],
         ),
       );
+  }
 }

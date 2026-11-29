@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/network/api_exception.dart';
+import '../../../core/push/push_registration.dart';
+import '../../../core/push/push_service.dart';
 import '../../../core/storage/token_store.dart';
 import '../data/auth_repository.dart';
 import '../domain/account.dart';
@@ -11,6 +13,10 @@ final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
 
 final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(baseUrl: AppConfig.apiBaseUrl, tokens: ref.watch(tokenStoreProvider)),
+);
+
+final pushRegistrationProvider = Provider<PushRegistration>(
+  (ref) => PushRegistration(ref.watch(apiClientProvider), ref.watch(pushServiceProvider)),
 );
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiClientProvider)));
@@ -58,7 +64,11 @@ class AuthController extends Notifier<AuthState> {
 
   @override
   AuthState build() {
-    ref.watch(apiClientProvider).onSessionEnded = (message) => state = AuthSignedOut(message);
+    ref.watch(apiClientProvider).onSessionEnded = (message) {
+      // the server cannot be told any more; a dead token is removed by the sender
+      ref.read(pushRegistrationProvider).unregister(tellServer: false);
+      state = AuthSignedOut(message);
+    };
     Future.microtask(restore);
     return const AuthStarting();
   }
@@ -132,6 +142,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> logout() async {
+    await ref.read(pushRegistrationProvider).unregister();
     try {
       await _repo.logout();
     } on ApiException {

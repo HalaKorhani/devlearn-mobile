@@ -26,6 +26,7 @@ import '../../features/tracks/presentation/tracks_screen.dart';
 import '../../features/tutor/presentation/tutor_screen.dart';
 import '../../features/profile/domain/profile.dart';
 import '../../features/profile/presentation/edit_screens.dart';
+import '../../features/profile/presentation/notification_settings_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import 'routes.dart';
 
@@ -93,6 +94,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/interview/plans/:id/edit', builder: (_, s) => PlanFormScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/interview/plans/:id/top', builder: (_, s) => PracticeScreen(planId: s.pathParameters['id']!)),
       GoRoute(path: '/interview/sessions/:id', builder: (_, s) => PracticeScreen(sessionId: s.pathParameters['id']!)),
+      GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationSettingsScreen()),
       // outside the shell, so Home can open a track on top of itself
       GoRoute(path: '/tracks/:slug', builder: (_, s) => TrackScreen(slug: s.pathParameters['slug']!)),
       StatefulShellRoute.indexedStack(

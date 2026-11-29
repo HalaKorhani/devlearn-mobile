@@ -26,6 +26,7 @@ abstract class Routes {
   static String interviewTop(String id) => '/interview/plans/$id/top';
   static String interviewSession(String id) => '/interview/sessions/$id';
   static const profile = '/profile';
+  static const notifications = '/profile/notifications';
   static const editProfile = '/profile/edit';
   static const changePassword = '/profile/password';
 

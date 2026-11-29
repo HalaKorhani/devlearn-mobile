@@ -102,6 +102,11 @@ class _Content extends ConsumerWidget {
                   onTap: () => context.push(Routes.editProfile, extra: p),
                 ),
                 ListTile(
+                  leading: const Icon(Icons.notifications_outlined),
+                  title: const Text('Notifications'),
+                  onTap: () => context.push(Routes.notifications),
+                ),
+                ListTile(
                   leading: const Icon(Icons.lock_outline),
                   title: const Text('Change password'),
                   onTap: () => context.push(Routes.changePassword),
