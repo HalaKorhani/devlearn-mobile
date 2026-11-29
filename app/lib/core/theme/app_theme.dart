@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Colors copied from the website (src/design-system/tokens.css).
+class AppColors {
+  static const violet = Color(0xFF3D2645);
+  static const plum = Color(0xFF832161);
+  static const magenta = Color(0xFFDA4167);
+  static const ghost = Color(0xFFF0EFF4);
+}
+
+ThemeData buildTheme(Brightness brightness, {bool webFonts = true}) {
+  final dark = brightness == Brightness.dark;
+  final surface = dark ? const Color(0xFF221826) : Colors.white;
+  final line = dark ? const Color(0xFF3A2C40) : const Color(0xFFE6E2EB);
+  final scheme = ColorScheme.fromSeed(seedColor: AppColors.plum, brightness: brightness).copyWith(
+    primary: dark ? const Color(0xFFE07AB4) : AppColors.plum,
+    onPrimary: dark ? const Color(0xFF17101C) : Colors.white,
+    secondary: dark ? const Color(0xFFF06A8A) : AppColors.magenta,
+    surface: surface,
+    onSurface: dark ? AppColors.ghost : AppColors.violet,
+    onSurfaceVariant: dark ? const Color(0xFFC9BFD0) : const Color(0xFF5E4E66),
+    outline: dark ? const Color(0xFF4A3A52) : const Color(0xFFD5CFDC),
+    outlineVariant: line,
+    error: const Color(0xFFC62E4A),
+  );
+
+  var text = ThemeData(brightness: brightness).textTheme.apply(
+        bodyColor: scheme.onSurface,
+        displayColor: scheme.onSurface,
+      );
+  if (webFonts) {
+    // DM Sans for text, Sora for headings, as on the website.
+    text = GoogleFonts.dmSansTextTheme(text);
+    TextStyle sora(TextStyle? s) => GoogleFonts.sora(textStyle: s, fontWeight: FontWeight.w700);
+    text = text.copyWith(
+      headlineMedium: sora(text.headlineMedium),
+      headlineSmall: sora(text.headlineSmall),
+      titleLarge: sora(text.titleLarge),
+    );
+  }
+
+  final radius = BorderRadius.circular(12);
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: color, width: width));
+
+  return ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: dark ? const Color(0xFF17101C) : AppColors.ghost,
+    textTheme: text,
+    appBarTheme: AppBarTheme(
+      backgroundColor: Colors.transparent,
+      foregroundColor: scheme.onSurface,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: text.titleLarge,
+    ),
+    cardTheme: CardThemeData(
+      color: surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: line)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: surface,
+      border: border(scheme.outline),
+      enabledBorder: border(scheme.outline),
+      focusedBorder: border(scheme.primary, 2),
+      errorMaxLines: 3,
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(50),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(50),
+        shape: RoundedRectangleBorder(borderRadius: radius),
+      ),
+    ),
+  );
+}

@@ -1,0 +1,99 @@
+import 'dart:async';
+
+import 'package:dio/dio.dart';
+
+import '../storage/token_store.dart';
+import 'api_exception.dart';
+
+/// The one way the app talks to the server. It adds the access token, renews it once on a 401
+/// and retries, unwraps the { success, data, message, errors } envelope and turns failures into
+/// [ApiException].
+class ApiClient {
+  ApiClient({required String baseUrl, required this.tokens, HttpClientAdapter? adapter})
+      : _dio = Dio(BaseOptions(
+          baseUrl: baseUrl,
+          connectTimeout: const Duration(seconds: 15),
+          receiveTimeout: const Duration(seconds: 30),
+          contentType: Headers.jsonContentType,
+        )) {
+    if (adapter != null) _dio.httpClientAdapter = adapter;
+  }
+
+  final Dio _dio;
+  final TokenStore tokens;
+
+  /// Called when the session cannot be renewed: the app goes back to the login screen.
+  void Function(String message)? onSessionEnded;
+
+  Future<Session>? _refreshing;
+
+  Future<ApiResult> get(String path) => _send('GET', path);
+
+  Future<ApiResult> post(String path, {Object? body, bool public = false, String? token}) =>
+      _send('POST', path, body: body, public: public, token: token);
+
+  Future<ApiResult> patch(String path, {Object? body}) => _send('PATCH', path, body: body);
+
+  /// [public] sends no token. [token] sends this one instead of the stored session's (password reset).
+  Future<ApiResult> _send(String method, String path, {Object? body, bool public = false, String? token}) async {
+    final stored = public || token != null ? null : await tokens.read();
+    try {
+      return await _request(method, path, body, token ?? stored?.accessToken);
+    } on DioException catch (e) {
+      if (e.response?.statusCode != 401 || stored == null) throw ApiException.from(e);
+      final session = await _renew(stored);
+      try {
+        return await _request(method, path, body, session.accessToken);
+      } on DioException catch (again) {
+        final error = ApiException.from(again);
+        if (again.response?.statusCode == 401) await _end(error.message);
+        throw error;
+      }
+    }
+  }
+
+  Future<ApiResult> _request(String method, String path, Object? body, String? token) async {
+    final res = await _dio.request<Map<String, dynamic>>(
+      path,
+      data: body,
+      options: Options(method: method, headers: {if (token != null) 'Authorization': 'Bearer $token'}),
+    );
+    return ApiResult(res.data?['data'], res.data?['message'] as String?);
+  }
+
+  /// Refresh tokens work once, so requests that fail together must share a single renewal.
+  Future<Session> _renew(Session used) async {
+    final current = await tokens.read();
+    if (current == null) throw const ApiException('Please log in again.', status: 401);
+    if (current.accessToken != used.accessToken) return current; // renewed while we were waiting
+    return _refreshing ??= _refresh(current.refreshToken).whenComplete(() => _refreshing = null);
+  }
+
+  Future<Session> _refresh(String refreshToken) async {
+    try {
+      final result = await _request('POST', '/auth/refresh', {'refreshToken': refreshToken}, null);
+      final session = Session.fromJson((result.data as Map<String, dynamic>)['session'] as Map<String, dynamic>);
+      await tokens.write(session);
+      return session;
+    } on DioException catch (e) {
+      final error = ApiException.from(e);
+      // a dropped connection must not log the learner out
+      if (error.endsSession) await _end(error.message);
+      throw error;
+    }
+  }
+
+  Future<void> _end(String message) async {
+    await tokens.clear();
+    onSessionEnded?.call(message);
+  }
+}
+
+class ApiResult {
+  const ApiResult(this.data, this.message);
+
+  final Object? data;
+  final String? message;
+
+  Map<String, dynamic> get map => data as Map<String, dynamic>;
+}
