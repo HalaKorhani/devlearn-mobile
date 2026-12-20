@@ -92,7 +92,7 @@ void main() {
     final container = await start(tester, FakePush());
     container.read(tappedNotificationProvider.notifier).state = '/cv';
     await tester.pumpAndSettle();
-    expect(find.text('CV builder'), findsOneWidget);
+    expect(find.text('New CV'), findsOneWidget);
     expect(container.read(tappedNotificationProvider), isNull);
   });
 

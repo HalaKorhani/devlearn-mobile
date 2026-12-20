@@ -152,23 +152,24 @@ void main() {
     expect(find.text('Hi Sam'), findsOneWidget);
   });
 
-  testWidgets('Home continues to the lesson, and completing it opens the quiz button', (tester) async {
+  testWidgets('Home continues to the lesson, and completing the last one offers the quiz', (tester) async {
     await start(tester);
     expect(find.text('1 of 2 lessons done in Kotlin. Keep going.'), findsOneWidget);
     expect(requests.map((r) => r.path), contains('/visits'));
 
-    await tester.tap(find.widgetWithText(FilledButton, 'Continue'));
+    await tester.tap(find.text('Continue lesson'));
     await tester.pumpAndSettle();
+    expect(find.text('Lesson 2 of 2'), findsOneWidget);
     expect(find.text('What is a function?'), findsOneWidget);
     expect(find.text('fun hi() = println("hi")'), findsOneWidget);
     expect(find.text('Write one'), findsOneWidget);
-    final quiz = find.widgetWithText(OutlinedButton, 'Topic quiz');
-    expect(tester.widget<OutlinedButton>(quiz).onPressed, isNull);
+    expect(find.text('Previous: Variables'), findsOneWidget);
+    expect(find.text('Take the topic quiz'), findsNothing);
 
-    await tester.tap(find.text('Mark lesson complete'));
+    await tester.tap(find.text('Complete lesson'));
     await tester.pumpAndSettle();
-    expect(find.text('Completed'), findsOneWidget);
-    expect(tester.widget<OutlinedButton>(quiz).onPressed, isNotNull);
+    expect(find.text('Take the topic quiz'), findsOneWidget);
+    expect(find.text('10 questions · pass 70%'), findsOneWidget);
     final sent = requests.firstWhere((r) => r.path == '/lessons/l2/complete').data as Map;
     expect(sent.keys, ['timeSpentSec']);
   });

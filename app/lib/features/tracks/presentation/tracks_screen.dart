@@ -108,7 +108,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
     final searching = _search.text.trim().length >= 2;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tracks')),
+      appBar: AppBar(title: const Text('Learn')),
       body: PageList(
         controller: _scroll,
         onRefresh: () {
