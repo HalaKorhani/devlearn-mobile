@@ -122,7 +122,9 @@ void main() {
       child: const DevLearnApp(webFonts: false),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Interview'));
+    await tester.tap(find.text('Career'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Interviews'));
     await tester.pumpAndSettle();
   }
 

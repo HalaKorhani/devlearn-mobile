@@ -139,7 +139,7 @@ void main() {
       child: const DevLearnApp(webFonts: false),
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('CV'));
+    await tester.tap(find.text('Career'));
     await tester.pumpAndSettle();
   }
 

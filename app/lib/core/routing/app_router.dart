@@ -106,8 +106,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         branches: [
           StatefulShellBranch(routes: [GoRoute(path: Routes.home, builder: (_, _) => const HomeScreen())]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.tracks, builder: (_, _) => const TracksScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.cv, builder: (_, _) => const CvListScreen())]),
-          StatefulShellBranch(routes: [GoRoute(path: Routes.interview, builder: (_, _) => const InterviewListScreen())]),
+          // Career: the CV builder and interview prep share one tab, switched at the top
+          StatefulShellBranch(routes: [
+            GoRoute(path: Routes.cv, builder: (_, _) => const CvListScreen()),
+            GoRoute(path: Routes.interview, builder: (_, _) => const InterviewListScreen()),
+          ]),
           StatefulShellBranch(routes: [GoRoute(path: Routes.profile, builder: (_, _) => const ProfileScreen())]),
         ],
       ),

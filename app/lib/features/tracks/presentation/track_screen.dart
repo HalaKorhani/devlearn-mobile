@@ -38,11 +38,45 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
     }
   }
 
+  /// The level list, in a sheet: switching keeps the learner's progress.
+  Future<void> _levels(TechnologyDetail d) => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        isScrollControlled: true,
+        builder: (sheet) => SafeArea(
+          child: ListView(
+            shrinkWrap: true,
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            children: [
+              Text('Level', style: Theme.of(sheet).textTheme.titleLarge),
+              const Padding(
+                padding: EdgeInsets.only(top: 4, bottom: 12),
+                child: Text('Your progress is kept if you switch.'),
+              ),
+              for (final level in d.levels)
+                _levelCard(sheet, d, level, onChosen: () => Navigator.of(sheet).pop()),
+            ],
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final detail = ref.watch(technologyProvider(widget.slug));
+    final d = detail.valueOrNull;
     return Scaffold(
-      appBar: AppBar(title: Text(detail.valueOrNull?.technology.name ?? 'Track')),
+      appBar: AppBar(
+        title: Text(d?.technology.name ?? 'Track'),
+        actions: [
+          if (d?.enrolledLevel != null)
+            TextButton.icon(
+              onPressed: () => _levels(d!),
+              icon: const Icon(Icons.tune, size: 18),
+              label: const Text('Level'),
+            ),
+          const SizedBox(width: 4),
+        ],
+      ),
       body: AsyncView<TechnologyDetail>(
         value: detail,
         onRetry: () => ref.invalidate(technologyProvider(widget.slug)),
@@ -59,23 +93,40 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
 
   List<Widget> _sections(BuildContext context, TechnologyDetail d) {
     final t = d.technology;
-    return [
-      if (t.subtitle.isNotEmpty) Text(t.subtitle, style: Theme.of(context).textTheme.titleMedium),
-      if (t.description.isNotEmpty) ...[const SizedBox(height: 8), Text(t.description)],
-      SectionTitle(d.enrolledLevel == null ? 'Choose your level' : 'Level (your progress is kept if you switch)'),
-      for (final level in d.levels) _levelCard(context, d, level),
-      const SectionTitle('Topics'),
+    final enrolled = d.enrolledLevel != null;
+    final topics = [
       if (t.topics.isEmpty) const Text('This track has no published topics yet. Check back soon.'),
-      for (final topic in t.topics)
+      for (final (i, topic) in t.topics.indexed)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           // a new key after enrolling or finishing, so the right topic opens
-          child: _TopicCard(key: ValueKey('${topic.id}-${topic.status}'), topic: topic),
+          child: _TopicCard(
+            key: ValueKey('${topic.id}-${topic.status}'),
+            topic: topic,
+            // the first locked topic says what opens it
+            lockedBy: topic.status == 'locked' && i > 0 && t.topics[i - 1].status != 'locked' ? t.topics[i - 1].name : null,
+          ),
         ),
+    ];
+    if (enrolled) {
+      // learners who already picked a level see their progress and path first
+      return [
+        _ProgressCard(detail: d),
+        const SectionTitle('Your path'),
+        ...topics,
+      ];
+    }
+    return [
+      if (t.subtitle.isNotEmpty) Text(t.subtitle, style: Theme.of(context).textTheme.titleMedium),
+      if (t.description.isNotEmpty) ...[const SizedBox(height: 8), Text(t.description)],
+      const SectionTitle('Choose your level'),
+      for (final level in d.levels) _levelCard(context, d, level),
+      const SectionTitle('Topics'),
+      ...topics,
     ];
   }
 
-  Widget _levelCard(BuildContext context, TechnologyDetail d, LevelInfo info) {
+  Widget _levelCard(BuildContext context, TechnologyDetail d, LevelInfo info, {VoidCallback? onChosen}) {
     final mine = d.enrolledLevel == info.level;
     final ready = info.topics > 0;
     return Padding(
@@ -104,12 +155,17 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
               if (!mine && ready) ...[
                 const SizedBox(height: 8),
                 OutlinedButton(
-                  onPressed: _busyLevel == null ? () => _choose(d, info.level) : null,
+                  onPressed: _busyLevel == null
+                      ? () {
+                          onChosen?.call();
+                          _choose(d, info.level);
+                        }
+                      : null,
                   child: Text(_busyLevel == info.level
                       ? 'Saving…'
                       : d.enrolledLevel == null
                           ? 'Enroll'
-                          : 'Switch to this track'),
+                          : 'Switch to this level'),
                 ),
               ],
             ],
@@ -120,11 +176,66 @@ class _TrackScreenState extends ConsumerState<TrackScreen> {
   }
 }
 
+/// How far the learner is in this track, from the topic outline.
+class _ProgressCard extends StatelessWidget {
+  const _ProgressCard({required this.detail});
+
+  final TechnologyDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final topics = detail.technology.topics;
+    final total = topics.fold(0, (n, t) => n + t.lessonCount);
+    final done = topics.fold(0, (n, t) => n + t.lessonsDone);
+    final pct = total == 0 ? 0 : (done * 100 / total).round();
+    final level = trackLabels[detail.enrolledLevel] ?? detail.enrolledLevel ?? '';
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 60,
+              height: 60,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  CircularProgressIndicator(
+                    value: pct / 100,
+                    strokeWidth: 6,
+                    backgroundColor: theme.colorScheme.outlineVariant,
+                    strokeCap: StrokeCap.round,
+                  ),
+                  Center(child: Text('$pct%', style: theme.textTheme.labelLarge)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('$level track', style: theme.textTheme.titleMedium),
+                  Text('$done of $total lessons done'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A topic of the outline. Finished and current topics open to show their lessons; later ones stay locked.
 class _TopicCard extends StatelessWidget {
-  const _TopicCard({super.key, required this.topic});
+  const _TopicCard({super.key, required this.topic, this.lockedBy});
 
   final TopicSummary topic;
+
+  /// The topic before this one, when its quiz is what opens this one.
+  final String? lockedBy;
 
   @override
   Widget build(BuildContext context) {
@@ -135,7 +246,9 @@ class _TopicCard extends StatelessWidget {
       _ => Icons.play_circle_outline,
     };
     final title = Text('${topic.order}. ${topic.name}');
-    final subtitle = Text('${topic.lessonsDone} of ${topic.lessonCount} lessons');
+    final subtitle = locked && lockedBy != null
+        ? Text('Pass the $lockedBy quiz to open', style: TextStyle(color: Theme.of(context).colorScheme.secondary))
+        : Text('${topic.lessonsDone} of ${topic.lessonCount} lessons');
     return Card(
       clipBehavior: Clip.antiAlias,
       child: locked

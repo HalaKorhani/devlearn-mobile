@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../home/presentation/career_switcher.dart';
 import '../../home/presentation/text_dialog.dart';
 import '../../learning/domain/models.dart';
 import '../data/cv_repository.dart';
@@ -107,7 +108,8 @@ class _CvListScreenState extends ConsumerState<CvListScreen> {
     final cvs = ref.watch(cvListProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('CV builder'),
+        title: const Text('Career'),
+        bottom: const CareerSwitcher(Routes.cv),
         actions: [
           IconButton(
             tooltip: 'Import a PDF',

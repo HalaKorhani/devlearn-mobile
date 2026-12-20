@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/routing/routes.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../home/presentation/career_switcher.dart';
 import '../../learning/domain/models.dart';
 import '../data/interview_repository.dart';
 
@@ -21,7 +22,7 @@ class InterviewListScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Interview prep')),
+      appBar: AppBar(title: const Text('Career'), bottom: const CareerSwitcher(Routes.interview)),
       floatingActionButton: data.hasValue && canCreate
           ? FloatingActionButton.extended(
               onPressed: () => open(Routes.interviewNew),
