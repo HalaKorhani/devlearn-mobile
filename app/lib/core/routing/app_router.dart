@@ -19,6 +19,7 @@ import '../../features/interview/presentation/interview_list_screen.dart';
 import '../../features/interview/presentation/plan_form_screen.dart';
 import '../../features/interview/presentation/plan_screen.dart';
 import '../../features/interview/presentation/practice_screen.dart';
+import '../../features/interview/presentation/voice_interview_screen.dart';
 import '../../features/quiz/presentation/quiz_screen.dart';
 import '../../features/quiz/presentation/result_screen.dart';
 import '../../features/tracks/presentation/track_screen.dart';
@@ -95,7 +96,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: Routes.interviewNew, builder: (_, _) => const PlanFormScreen()),
       GoRoute(path: '/interview/plans/:id', builder: (_, s) => PlanScreen(id: s.pathParameters['id']!)),
       GoRoute(path: '/interview/plans/:id/edit', builder: (_, s) => PlanFormScreen(planId: s.pathParameters['id']!)),
-      GoRoute(path: '/interview/plans/:id/top', builder: (_, s) => PracticeScreen(planId: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/interview/plans/:id/top',
+        builder: (_, s) => PracticeScreen(planId: s.pathParameters['id']!, speak: s.uri.queryParameters['mode'] == 'speak'),
+      ),
+      GoRoute(
+        path: '/interview/plans/:id/voice',
+        builder: (_, s) => VoiceInterviewScreen(planId: s.pathParameters['id']!, sessionId: s.uri.queryParameters['session']),
+      ),
       GoRoute(path: '/interview/sessions/:id', builder: (_, s) => PracticeScreen(sessionId: s.pathParameters['id']!)),
       GoRoute(path: Routes.notifications, builder: (_, _) => const NotificationSettingsScreen()),
       GoRoute(path: '/legal/:slug', builder: (_, s) => LegalScreen(slug: s.pathParameters['slug']!)),

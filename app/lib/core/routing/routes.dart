@@ -23,7 +23,9 @@ abstract class Routes {
   static const interviewNew = '/interview/new';
   static String interviewPlan(String id) => '/interview/plans/$id';
   static String interviewEdit(String id) => '/interview/plans/$id/edit';
-  static String interviewTop(String id) => '/interview/plans/$id/top';
+  static String interviewTop(String id, {bool speak = false}) => '/interview/plans/$id/top${speak ? '?mode=speak' : ''}';
+  static String interviewVoice(String planId, {String? sessionId}) =>
+      '/interview/plans/$planId/voice${sessionId == null ? '' : '?session=$sessionId'}';
   static String interviewSession(String id) => '/interview/sessions/$id';
   static String legal(String slug) => '/legal/$slug';
   static const profile = '/profile';

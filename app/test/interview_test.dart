@@ -101,6 +101,8 @@ void main() {
           'band': 'Strong answer',
           'feedback': {'verdict': 'Clear and correct.', 'strengths': ['Simple words'], 'missing': <Object>[], 'tip': 'Give an example.'},
         });
+      case '/interview/voice':
+        return ok({'allowed': false, 'interview': false, 'leftSec': 0});
       default:
         return ok(null);
     }

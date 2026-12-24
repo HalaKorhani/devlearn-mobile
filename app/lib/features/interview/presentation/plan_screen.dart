@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/plum.dart';
 import '../../learning/domain/models.dart';
 import '../data/interview_repository.dart';
+import '../domain/voice.dart';
 
 const _outcomes = {'offer': 'Got an offer', 'next_round': 'Next round', 'rejected': 'Not this time', 'waiting': 'Waiting to hear'};
 
@@ -20,7 +22,9 @@ class PlanScreen extends ConsumerWidget {
     final plan = ref.watch(interviewPlanProvider(id));
     void refresh() => ref
       ..invalidate(interviewPlanProvider(id))
-      ..invalidate(interviewsProvider);
+      ..invalidate(interviewsProvider)
+      ..invalidate(voiceAccessProvider);
+    final voice = ref.watch(voiceAccessProvider).valueOrNull ?? const VoiceAccess();
 
     Future<void> run(Future<void> Function() action) async {
       final messenger = ScaffoldMessenger.of(context);
@@ -106,11 +110,27 @@ class PlanScreen extends ConsumerWidget {
               else
                 Card(child: ListTile(title: Text('${style['label']}'), subtitle: Text('${style['text']}'))),
               if ((p['topQuestionCount'] as int) > 0) ...[
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: () => open(Routes.interviewTop(id)),
-                  icon: const Icon(Icons.star_outline),
-                  label: Text('Practise the ${p['topQuestionCount']} most likely questions'),
+                SectionTitle('Practise the ${p['topQuestionCount']} most likely questions'),
+                if (voice.allowed) ...[
+                  _ModeCard(
+                    icon: Icons.record_voice_over_outlined,
+                    title: 'Voice interview',
+                    text: voice.interview ? 'They ask out loud, you answer' : 'Included in the Pro and Ultra plans',
+                    highlight: voice.interview,
+                    onTap: () => open(Routes.interviewVoice(id)),
+                  ),
+                  _ModeCard(
+                    icon: Icons.mic_none,
+                    title: 'Answer out loud',
+                    text: 'One at a time, see how you sounded',
+                    onTap: () => open(Routes.interviewTop(id, speak: true)),
+                  ),
+                ],
+                _ModeCard(
+                  icon: Icons.keyboard_outlined,
+                  title: 'Type your answers',
+                  text: 'Best for code questions',
+                  onTap: () => open(Routes.interviewTop(id)),
                 ),
               ],
               const SectionTitle('Your sessions'),
@@ -145,6 +165,35 @@ class PlanScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// One way to practise.
+class _ModeCard extends StatelessWidget {
+  const _ModeCard({required this.icon, required this.title, required this.text, required this.onTap, this.highlight = false});
+
+  final IconData icon;
+  final String title, text;
+  final VoidCallback onTap;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final tile = ListTile(
+      iconColor: highlight ? Colors.white : null,
+      textColor: highlight ? Colors.white : null,
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: Text(text, style: highlight ? const TextStyle(color: onPlumSoft) : null),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: highlight ? null : onTap,
+    );
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: highlight
+          ? PlumCard(onTap: onTap, padding: const EdgeInsets.symmetric(vertical: 6), child: tile)
+          : Card(clipBehavior: Clip.antiAlias, child: tile),
     );
   }
 }

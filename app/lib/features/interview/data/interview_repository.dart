@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../learning/domain/models.dart';
+import '../domain/voice.dart';
 
 class InterviewRepository {
   InterviewRepository(this._api);
@@ -30,9 +34,38 @@ class InterviewRepository {
   Future<void> prepare(String sessionId) => _api.post('/interview/sessions/$sessionId/prepare', timeout: _slow);
   Future<void> finish(String sessionId) => _api.post('/interview/sessions/$sessionId/finish');
 
-  Future<String> answer(String questionId, String text, int durationSec) async => (await _api
-          .post('/interview/questions/$questionId/answers', body: {'text': text, 'durationSec': durationSec}))
-      .map['id'] as String;
+  /// With [delivery], how it sounded, the answer is saved as spoken.
+  Future<String> answer(String questionId, String text, int durationSec, {Json? delivery}) async => (await _api.post(
+        '/interview/questions/$questionId/answers',
+        body: {'text': text, 'durationSec': durationSec, 'delivery': ?delivery},
+      ))
+          .map['id'] as String;
+
+  Future<VoiceAccess> voice() async => VoiceAccess.fromJson((await _api.get('/interview/voice')).map);
+
+  /// The interviewer's voice for a question or a fixed line: a link to the audio, or the words when there is none.
+  Future<({String? url, String? text})> speak({String? phrase, String? questionId}) async {
+    final line = (await _api.post(
+      '/interview/voice/speak',
+      body: phrase != null ? {'phrase': phrase} : {'questionId': questionId},
+    ))
+        .map;
+    return (url: line['url'] as String?, text: line['text'] as String?);
+  }
+
+  /// A recording to text: { text, kind: answer | repeat | nothing, delivery, leftSec }.
+  Future<Json> transcribe(Uint8List audio, int durationSec, String question, String speech) async => (await _api.post(
+        '/interview/voice/transcribe',
+        // built for each attempt: a form can only be sent once
+        body: () => FormData.fromMap({
+          'durationSec': '$durationSec',
+          'question': question,
+          'speech': speech,
+          'audio': MultipartFile.fromBytes(audio, filename: 'answer.m4a'),
+        }),
+        timeout: const Duration(seconds: 90),
+      ))
+          .map;
 
   Future<Json> score(String answerId) async =>
       (await _api.post('/interview/answers/$answerId/score', timeout: _slow)).map;
@@ -51,6 +84,9 @@ InterviewRepository _repo(Ref ref) {
 
 final interviewsProvider = FutureProvider.autoDispose<Json>((ref) => _repo(ref).plans());
 final interviewPlanProvider = FutureProvider.autoDispose.family<Json, String>((ref, id) => _repo(ref).plan(id));
+
+/// Without an answer from the server the voice choices stay hidden; typing always works.
+final voiceAccessProvider = FutureProvider.autoDispose<VoiceAccess>((ref) => _repo(ref).voice());
 
 /// "3 days 4 h", "5 h 10 min".
 String countdownText(Json c) {

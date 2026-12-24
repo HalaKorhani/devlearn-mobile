@@ -32,6 +32,9 @@ export interface DeliveryFeedback {
   paceWpm?: number;
   fillerWords?: number;
   longPauses?: number;
+  /** "I think", "maybe"... in a spoken answer. */
+  hedges?: number;
+  words?: number;
   /** 0-100. */
   confidence?: number;
   tone?: string;

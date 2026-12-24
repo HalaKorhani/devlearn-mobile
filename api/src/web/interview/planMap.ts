@@ -33,7 +33,7 @@ function toDelivery(raw: unknown): DeliveryFeedback | null {
   if (!raw || typeof raw !== "object" || Object.keys(raw).length === 0) return null;
   const r = raw as Row;
   const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
-  return { summary: typeof r.summary === "string" ? r.summary : undefined, paceWpm: num(r.pace_wpm), fillerWords: num(r.filler_words), longPauses: num(r.long_pauses),
+  return { summary: typeof r.summary === "string" ? r.summary : undefined, paceWpm: num(r.pace_wpm), fillerWords: num(r.filler_words), longPauses: num(r.long_pauses), hedges: num(r.hedges), words: num(r.words),
     confidence: num(r.confidence), tone: typeof r.tone === "string" ? r.tone : undefined, tips: strs(r.tips) };
 }
 

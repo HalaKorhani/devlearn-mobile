@@ -8,8 +8,10 @@ import {
   SCORE_BAND_TEXT, scoreBand, sessionState, STYLE_TEXT, toAnswer, toFeedback, toPlan, toPlanSummaries, toQuestion,
   toRequirements, toSession, typesLabel,
 } from '../web/interview/planMap';
+import { analyseDelivery } from '../web/interview/delivery';
 import { formatMinutes, isTimeZone, localDate, localTime, previewPlan, RULES, usableHours, zonedToUtc } from '../web/interview/schedulePreview';
 import { Availability, DAYS, InterviewPlan, PlanQuestion, PlanSession } from '../web/interview/types';
+import { INTERVIEWER_LINES, InterviewerLine, isNoAnswer, isRepeatRequest } from '../web/interview/voiceInterview';
 
 type Row = Record<string, unknown>;
 
@@ -256,10 +258,12 @@ export class InterviewService {
     await this.invoke(user, { action: 'questions', session_id: sessionId });
   }
 
-  async saveAnswer(user: AuthUser, questionId: string, text: string, durationSec: number) {
-    const data = await this.rpc<{ id: string }>(user, 'save_interview_answer', { p_question_id: questionId, p_transcript: text, p_duration_sec: durationSec, p_mode: 'typed' }, {
+  /** An answer with `delivery` was spoken. */
+  async saveAnswer(user: AuthUser, questionId: string, text: string, durationSec: number, delivery?: Row) {
+    const data = await this.rpc<{ id: string }>(user, 'save_interview_answer', { p_question_id: questionId, p_transcript: text, p_duration_sec: durationSec, p_mode: delivery ? 'spoken' : 'typed', ...(delivery ? { p_delivery: delivery } : {}) }, {
       bad_answer: 'Write an answer first (up to 8,000 characters).',
       not_found: 'This question is no longer in your plan.',
+      voice_not_available: 'Spoken answers are not available yet.',
     });
     return { id: data.id };
   }
@@ -286,6 +290,44 @@ export class InterviewService {
     await this.rpc(user, 'set_interview_outcome', { p_plan_id: id, p_outcome: outcome, p_note: note }, { not_found: 'This interview is no longer in your list.' });
   }
 
+  // ── by voice ───────────────────────────────────────────────────────────────
+
+  /** allowed: may answer out loud. interview: may also take the hands-free voice interview (Pro and Ultra). */
+  async voiceAccess(user: AuthUser) {
+    const { data } = await this.db(user).rpc('interview_voice_access');
+    const d = (data ?? {}) as { allowed?: boolean; interview?: boolean; left_sec?: number };
+    const allowed = d.allowed === true;
+    return { allowed, interview: allowed && d.interview === true, leftSec: Number(d.left_sec) || 0 };
+  }
+
+  /**
+   * A short-lived link to the interviewer's voice. Without one (url: null) the app reads the words with the phone's own
+   * voice, so the interview never stops.
+   */
+  async speak(user: AuthUser, what: { questionId: string } | { phrase: InterviewerLine }) {
+    const text = 'phrase' in what ? INTERVIEWER_LINES[what.phrase] : null;
+    const { data, error } = await this.call(user, 'interview-speak', 'phrase' in what ? { phrase: what.phrase } : { question_id: what.questionId });
+    const url = (data as { url?: unknown } | null)?.url;
+    return { url: !error && typeof url === 'string' ? url : null, text };
+  }
+
+  /** The recording goes through this request only; neither this API nor the Edge Function keeps it. */
+  async transcribe(user: AuthUser, audio: Buffer, input: { durationSec: number; question: string; speech: string }) {
+    const form = new FormData();
+    form.append('audio', new File([new Uint8Array(audio)], 'answer.m4a', { type: 'audio/mp4' }));
+    form.append('duration_sec', String(input.durationSec));
+    form.append('question', input.question.slice(0, 300));
+    const data = await this.invoke<{ text?: unknown; left_sec?: unknown }>(user, form, 'interview-transcribe');
+    if (typeof data.text !== 'string') throw new ServiceUnavailableException('The recording could not be read. Please try again.');
+    const text = data.text;
+    return {
+      text,
+      leftSec: Number(data.left_sec) || 0,
+      kind: isRepeatRequest(text) ? 'repeat' : isNoAnswer(text) ? 'nothing' : 'answer',
+      delivery: analyseDelivery({ transcript: text, durationSec: input.durationSec, levels: [...input.speech].map(Number), frameMs: 100 }),
+    };
+  }
+
   // ── helpers ────────────────────────────────────────────────────────────────
 
   private async rpc<T>(user: AuthUser, fn: string, args: Row, messages: Record<string, string>): Promise<T> {
@@ -298,12 +340,18 @@ export class InterviewService {
     return data as T;
   }
 
-  private async invoke<T>(user: AuthUser, body: Row): Promise<T> {
-    const { data, error } = await this.db(user).functions.invoke('interview-prep', { body, headers: { Authorization: `Bearer ${user.accessToken}` } });
+  private call(user: AuthUser, name: string, body: Row | FormData) {
+    return this.db(user).functions.invoke(name, { body, headers: { Authorization: `Bearer ${user.accessToken}` } });
+  }
+
+  private async invoke<T>(user: AuthUser, body: Row | FormData, name = 'interview-prep'): Promise<T> {
+    const { data, error } = await this.call(user, name, body);
     if (error) {
       // the function answers { error, message }: pass its words and status on (402 = free plan limit)
       const response = (error as { context?: Response }).context;
-      const answer = (await response?.json?.().catch(() => ({}))) as { message?: string } | undefined;
+      const answer = (await response?.json?.().catch(() => ({}))) as { error?: string; message?: string } | undefined;
+      // today's voice minutes are a plan limit: 402 like the others, so the app can tell it from "too many requests"
+      if (answer?.error === 'daily_limit' && answer.message) throw new HttpException(answer.message, 402);
       if (response && answer?.message) throw new HttpException(answer.message, response.status === 401 ? 503 : response.status);
       throw new ServiceUnavailableException('Something went wrong. Check your connection and try again.');
     }

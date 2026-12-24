@@ -1,16 +1,19 @@
-import { Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Module, Param, ParseUUIDPipe, Post, Put, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiOperation, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { AuthUser, CurrentUser } from '../auth/auth.types';
 import { reply } from '../common/response.interceptor';
+import { INTERVIEWER_LINES, InterviewerLine } from '../web/interview/voiceInterview';
 import { InterviewService } from './interview.service';
 
 const trim = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 /** Each of these is an AI call that costs money. */
 const PLAN_AI = { default: { limit: 3, ttl: 60_000 } };
 const AI = { default: { limit: 20, ttl: 60_000 } };
+const VOICE = { default: { limit: 40, ttl: 60_000 } };
 
 class WhenDto {
   @ApiProperty({ example: '2026-12-15' }) @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'Pick the date of your interview.' })
@@ -59,6 +62,30 @@ class AnswerDto {
 
   @ApiProperty() @IsInt() @Min(0) @Max(3600)
   durationSec: number;
+
+  @ApiPropertyOptional({ description: 'How a spoken answer sounded, as the transcription returned it. Marks the answer as spoken.' })
+  @IsOptional() @IsObject()
+  delivery?: Record<string, unknown>;
+}
+
+class SpeakDto {
+  @ApiPropertyOptional({ description: 'One of my questions, or leave it out and give a phrase' }) @ValidateIf((o: SpeakDto) => o.phrase === undefined) @IsUUID()
+  questionId?: string;
+
+  @ApiPropertyOptional({ enum: Object.keys(INTERVIEWER_LINES) }) @IsOptional() @IsIn(Object.keys(INTERVIEWER_LINES))
+  phrase?: InterviewerLine;
+}
+
+/** Sent as a form, so numbers arrive as text. */
+class RecordingDto {
+  @ApiProperty() @Type(() => Number) @IsInt() @Min(1) @Max(180, { message: 'Keep each answer under 3 minutes.' })
+  durationSec: number;
+
+  @ApiProperty() @IsString() @MaxLength(4000)
+  question: string;
+
+  @ApiProperty({ description: 'One character for each 100 ms: 1 when a voice was heard, 0 when silent' }) @Matches(/^[01]{0,2000}$/)
+  speech: string;
 }
 
 class RatingDto {
@@ -143,7 +170,25 @@ export class InterviewController {
 
   @Post('questions/:id/answers') @ApiOperation({ summary: 'Save an answer' })
   answer(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: AnswerDto) {
-    return this.interviews.saveAnswer(user, id, dto.text, dto.durationSec);
+    return this.interviews.saveAnswer(user, id, dto.text, dto.durationSec, dto.delivery);
+  }
+
+  @Get('voice') @ApiOperation({ summary: 'What I may do by voice, and the seconds left today' })
+  voice(@CurrentUser() user: AuthUser) {
+    return this.interviews.voiceAccess(user);
+  }
+
+  @Post('voice/speak') @HttpCode(200) @Throttle(VOICE) @ApiOperation({ summary: 'The interviewer’s voice for a question or a fixed line' })
+  speak(@CurrentUser() user: AuthUser, @Body() dto: SpeakDto) {
+    return this.interviews.speak(user, dto.phrase ? { phrase: dto.phrase } : { questionId: dto.questionId! });
+  }
+
+  @Post('voice/transcribe') @HttpCode(200) @Throttle(VOICE)
+  @UseInterceptors(FileInterceptor('audio', { limits: { fileSize: 10 * 1024 * 1024, files: 1 } }))
+  @ApiConsumes('multipart/form-data') @ApiOperation({ summary: 'A recorded answer to text, with how it sounded. The recording is not kept.' })
+  transcribe(@CurrentUser() user: AuthUser, @Body() dto: RecordingDto, @UploadedFile() audio?: Express.Multer.File) {
+    if (!audio?.size) throw new BadRequestException('No recording was received. Please record your answer again.');
+    return this.interviews.transcribe(user, audio.buffer, dto);
   }
 
   @Post('answers/:id/score') @HttpCode(200) @Throttle(AI) @ApiOperation({ summary: 'AI score and why' })

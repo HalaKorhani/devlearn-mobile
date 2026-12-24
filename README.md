@@ -26,7 +26,8 @@ token), so the database's own rules apply exactly as on the website. No database
 - Profile photo upload
 - Offline: the last Home, tracks, lessons, profile, CV list and interview plans stay readable, with a banner
 
-Spoken answers are not in the app (the website's voice feature is switched off).
+- Voice interview (Pro and Ultra) with a report, and answering one question out loud. Follows the website's `interview_voice` flag, plan limits and daily voice minutes
+
 The API reuses the website's calculation code (`api/src/web/`); copy it again when the website changes.
 
 

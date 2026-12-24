@@ -18,7 +18,8 @@ describe('interview prep', () => {
   let app: NestExpressApplication;
   let rpcCalls: Array<[string, Row]>;
   let invoked: Row[];
-  let refusal: { status: number; message: string } | null;
+  let refusal: { status: number; message: string; error?: string } | null;
+  let transcript: string;
   let tables: Record<string, Row[]>;
   const env = readEnv({ SUPABASE_URL: 'http://localhost:1', SUPABASE_ANON_KEY: 'test-anon-key' });
   const soon = new Date(Date.now() + 10 * day);
@@ -40,13 +41,16 @@ describe('interview prep', () => {
     rpc: async (fn: string, args: Row) => {
       rpcCalls.push([fn, args]);
       if (fn === 'interview_plan_allowance') return { data: { allowed: false, limit: 1 }, error: null };
+      if (fn === 'interview_voice_access') return { data: { allowed: true, interview: false, left_sec: 280 }, error: null };
       if (fn === 'finish_interview_session' && args.p_session_id === OTHER) return { data: null, error: { message: 'not_found' } };
       return { data: { id: 'answer-1' }, error: null };
     },
     functions: {
-      invoke: async (_name: string, options: { body: Row }) => {
+      invoke: async (name: string, options: { body: Row }) => {
         invoked.push(options.body);
-        if (refusal) return { data: null, error: { context: { status: refusal.status, json: async () => ({ message: refusal!.message }) } } };
+        if (refusal) return { data: null, error: { context: { status: refusal.status, json: async () => ({ error: refusal!.error, message: refusal!.message }) } } };
+        if (name === 'interview-transcribe') return { data: { text: transcript, seconds: 12, left_sec: 600 }, error: null };
+        if (name === 'interview-speak') return { data: { url: 'https://audio.test/a.mp3' }, error: null };
         if (options.body.action === 'score') return { data: { score: 82, feedback: { verdict: 'Good', strengths: ['clear'], missing: [], tip: 'Add an example' } }, error: null };
         return { data: { plan_id: PLAN }, error: null };
       },
@@ -152,5 +156,53 @@ describe('interview prep', () => {
     await send('put', `/plans/${PLAN}/outcome`, { outcome: null, note: '' }).expect(200);
     await send('delete', `/plans/${PLAN}`).expect(200);
     expect(rpcCalls.map((c) => c[0])).toEqual(['finish_interview_session', 'finish_interview_session', 'set_interview_outcome', 'delete_interview_plan']);
+  });
+
+  const record = (fields: Record<string, string> = {}, audio = Buffer.from('sound')) => {
+    const r = request(app.getHttpServer()).post('/api/v1/interview/voice/transcribe').set('Authorization', 'Bearer good');
+    for (const [k, v] of Object.entries({ durationSec: '12', question: 'What is a Future?', speech: '1'.repeat(20) + '0'.repeat(35) + '1'.repeat(20), ...fields })) void r.field(k, v);
+    return audio.length ? r.attach('audio', audio, 'answer.m4a') : r;
+  };
+
+  it('says what the learner may do by voice', async () => {
+    const { body } = await send('get', '/voice').expect(200);
+    expect(body.data).toEqual({ allowed: true, interview: false, leftSec: 280 });
+  });
+
+  it('turns a recording into text with how it sounded, and saves it as spoken', async () => {
+    transcript = 'Um, I think a Future is a value that arrives later in your program';
+    const { body } = await record().expect(200);
+    expect(body.data).toMatchObject({ kind: 'answer', leftSec: 600, delivery: { filler_words: 1, hedges: 1, long_pauses: 1 } });
+    const form = invoked[0] as unknown as FormData;
+    expect((form.get('audio') as File).type).toBe('audio/mp4');
+    expect(form.get('duration_sec')).toBe('12');
+
+    await send('post', `/questions/${Q1}/answers`, { text: body.data.text, durationSec: 12, delivery: body.data.delivery }).expect(201);
+    expect(rpcCalls.at(-1)![1]).toMatchObject({ p_mode: 'spoken', p_delivery: { filler_words: 1 } });
+  });
+
+  it('tells an answer from a request to repeat and from nothing said', async () => {
+    transcript = 'Sorry, can you repeat the question?';
+    expect((await record().expect(200)).body.data.kind).toBe('repeat');
+    transcript = 'Um.';
+    expect((await record().expect(200)).body.data.kind).toBe('nothing');
+  });
+
+  it('refuses a missing or too long recording before any AI call, and passes on the daily limit', async () => {
+    await record({}, Buffer.alloc(0)).expect(400);
+    await record({ durationSec: '181' }).expect(400);
+    await record({ speech: 'loud' }).expect(400);
+    expect(invoked).toEqual([]);
+    refusal = { status: 429, error: 'daily_limit', message: "You have used today's voice minutes." };
+    expect((await record().expect(402)).body.message).toMatch(/voice minutes/);
+  });
+
+  it('gives the interviewer’s voice, or the words when there is no audio', async () => {
+    expect((await send('post', '/voice/speak', { questionId: Q1 }).expect(200)).body.data).toEqual({ url: 'https://audio.test/a.mp3', text: null });
+    refusal = { status: 503, message: 'unavailable' };
+    const { body } = await send('post', '/voice/speak', { phrase: 'repeat' }).expect(200);
+    expect(body.data).toEqual({ url: null, text: 'Sure, no problem. Here it is again.' });
+    await send('post', '/voice/speak', { phrase: 'anything I like' }).expect(400);
+    await send('post', '/voice/speak', {}).expect(400);
   });
 });
