@@ -247,7 +247,7 @@ class _TopicCard extends StatelessWidget {
     };
     final title = Text('${topic.order}. ${topic.name}');
     final subtitle = locked && lockedBy != null
-        ? Text('Pass the $lockedBy quiz to open', style: TextStyle(color: Theme.of(context).colorScheme.secondary))
+        ? Text('Pass the $lockedBy quiz to open', style: TextStyle(color: Theme.of(context).colorScheme.primary))
         : Text('${topic.lessonsDone} of ${topic.lessonCount} lessons');
     return Card(
       clipBehavior: Clip.antiAlias,

@@ -5,8 +5,11 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/countries.dart';
+import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/plum.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../legal/legal_screen.dart';
 import '../data/profile_repository.dart';
@@ -19,7 +22,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(profileProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: plumAppBar(context, title: const Text('Profile')),
       body: profile.when(
         skipLoadingOnRefresh: true,
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -31,14 +34,10 @@ class ProfileScreen extends ConsumerWidget {
             child: const Text('Log out'),
           ),
         ),
-        data: (p) => RefreshIndicator(
+        data: (p) => PageList(
           onRefresh: () => ref.refresh(profileProvider.future),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Center(child: _Content(profile: p)),
-            ],
-          ),
+          header: _Header(profile: p),
+          children: [_Content(profile: p)],
         ),
       ),
     );
@@ -95,11 +94,37 @@ class _AvatarState extends ConsumerState<_Avatar> {
         if (_busy) const Positioned.fill(child: CircularProgressIndicator()),
         IconButton.filled(
           tooltip: 'Change photo',
+          style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.plum),
           iconSize: 18,
           onPressed: _busy ? null : _pick,
           icon: const Icon(Icons.photo_camera_outlined),
         ),
       ],
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({required this.profile});
+
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = '${profile.firstName} ${profile.lastName}'.trim();
+    return PlumHeader(
+      child: Column(
+        children: [
+          _Avatar(profile: profile, initial: name.isEmpty ? '?' : name[0].toUpperCase()),
+          const SizedBox(height: 12),
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(color: Colors.white),
+          ),
+          Text(profile.email, textAlign: TextAlign.center, style: const TextStyle(color: onPlumSoft)),
+        ],
+      ),
     );
   }
 }
@@ -111,9 +136,7 @@ class _Content extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final p = profile;
-    final name = '${p.firstName} ${p.lastName}'.trim();
 
     Future<void> signOutOthers() async {
       final messenger = ScaffoldMessenger.of(context);
@@ -126,16 +149,9 @@ class _Content extends ConsumerWidget {
       messenger.showSnackBar(SnackBar(content: Text(text)));
     }
 
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
-      child: Column(
+    return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(child: _Avatar(profile: p, initial: name.isEmpty ? '?' : name[0].toUpperCase())),
-          const SizedBox(height: 12),
-          Text(name, textAlign: TextAlign.center, style: theme.textTheme.titleLarge),
-          Text(p.email, textAlign: TextAlign.center),
-          const SizedBox(height: 24),
           Card(
             child: Column(
               children: [
@@ -154,16 +170,19 @@ class _Content extends ConsumerWidget {
                 ListTile(
                   leading: const Icon(Icons.edit_outlined),
                   title: const Text('Edit profile'),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(Routes.editProfile, extra: p),
                 ),
                 ListTile(
                   leading: const Icon(Icons.notifications_outlined),
                   title: const Text('Notifications'),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(Routes.notifications),
                 ),
                 ListTile(
                   leading: const Icon(Icons.lock_outline),
                   title: const Text('Change password'),
+                  trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(Routes.changePassword),
                 ),
                 ListTile(
@@ -189,7 +208,6 @@ class _Content extends ConsumerWidget {
             onPressed: () => ref.read(authControllerProvider.notifier).logout(),
           ),
         ],
-      ),
     );
   }
 

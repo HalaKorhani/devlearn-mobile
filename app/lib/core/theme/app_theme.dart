@@ -10,6 +10,11 @@ class AppColors {
   static const ghost = Color(0xFFF0EFF4);
 }
 
+/// Meanings the Material scheme has no color for. Readable as small text on cards in both modes.
+extension AppScheme on ColorScheme {
+  Color get success => brightness == Brightness.dark ? const Color(0xFF5CC79B) : const Color(0xFF17704F);
+}
+
 ThemeData buildTheme(Brightness brightness, {bool webFonts = true}) {
   final dark = brightness == Brightness.dark;
   final surface = dark ? const Color(0xFF221826) : Colors.white;
@@ -23,7 +28,14 @@ ThemeData buildTheme(Brightness brightness, {bool webFonts = true}) {
     onSurfaceVariant: dark ? const Color(0xFFC9BFD0) : const Color(0xFF5E4E66),
     outline: dark ? const Color(0xFF4A3A52) : const Color(0xFFD5CFDC),
     outlineVariant: line,
-    error: const Color(0xFFC62E4A),
+    error: dark ? const Color(0xFFFF8A9B) : const Color(0xFFC62E4A),
+    onError: dark ? const Color(0xFF17101C) : Colors.white,
+    // selected tabs and segments, in the brand's plum instead of the generated pink
+    secondaryContainer: dark ? const Color(0xFF4F2744) : const Color(0xFFF3E0EB),
+    onSecondaryContainer: dark ? const Color(0xFFF7D9E9) : AppColors.plum,
+    surfaceContainerLow: surface,
+    surfaceContainer: surface,
+    surfaceContainerHigh: surface,
   );
 
   var text = ThemeData(brightness: brightness).textTheme.apply(
@@ -58,7 +70,8 @@ ThemeData buildTheme(Brightness brightness, {bool webFonts = true}) {
       foregroundColor: scheme.onSurface,
       elevation: 0,
       scrolledUnderElevation: 0,
-      titleTextStyle: text.titleLarge,
+      // the sizes of the text theme are only filled in later, so the bar needs its own
+      titleTextStyle: text.titleLarge?.copyWith(fontSize: 22),
     ),
     cardTheme: CardThemeData(
       color: surface,
@@ -73,6 +86,21 @@ ThemeData buildTheme(Brightness brightness, {bool webFonts = true}) {
       enabledBorder: border(scheme.outline),
       focusedBorder: border(scheme.primary, 2),
       errorMaxLines: 3,
+    ),
+    chipTheme: ChipThemeData(
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+      side: BorderSide(color: scheme.outline),
+      checkmarkColor: scheme.onPrimary,
+      color: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : surface),
+      labelStyle: text.labelLarge?.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? scheme.onPrimary : scheme.onSurface,
+        ),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(

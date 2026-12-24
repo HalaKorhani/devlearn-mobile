@@ -14,6 +14,16 @@ void main() {
   late List<RequestOptions> requests;
   int? secondsLeft;
   var outOfQuestions = false;
+  var passed = false;
+  const nextTrack = {
+    'technologyId': 'kotlin',
+    'technologyName': 'Kotlin',
+    'progressPct': 50,
+    'currentTopic': 'Classes',
+    'nextLessonId': 'l9',
+    'nextLessonTitle': 'Your first class',
+    'nextKind': 'lesson',
+  };
 
   Map<String, dynamic> question(String id, String prompt) => {
         'id': id,
@@ -30,7 +40,7 @@ void main() {
       case '/auth/refresh':
         return ok({'session': newSession, 'user': account});
       case '/home':
-        return ok(homeData());
+        return ok(homeData(tracks: passed ? [nextTrack] : const []));
       case '/quizzes/q1':
         return ok({'title': 'Topic quiz · Basics', 'trackSlug': 'kotlin', 'unlocked': true});
       case '/quizzes/q1/attempts':
@@ -53,15 +63,16 @@ void main() {
         return ok({
           'title': 'Topic quiz · Basics',
           'trackSlug': 'kotlin',
-          'scorePct': 50,
-          'passed': false,
+          'scorePct': passed ? 90 : 50,
+          'passed': passed,
           'passMark': 70,
           'correct': 1,
           'wrong': 1,
           'durationSec': 65,
           'skillsUnlocked': <Object>[],
           'review': [
-            {'questionId': 'two', 'prompt': 'Which can change?', 'correct': false, 'answer': 'var'}
+            {'questionId': 'two', 'prompt': 'Which can change?', 'correct': false, 'answer': 'var'},
+            {'questionId': 'one', 'prompt': 'Which keyword is read-only?', 'correct': true},
           ],
         });
       case '/quizzes/q1/leaderboard':
@@ -112,6 +123,7 @@ void main() {
   setUp(() {
     secondsLeft = null;
     outOfQuestions = false;
+    passed = false;
   });
 
   testWidgets('a quiz checks one answer at a time, then shows the result and rankings', (tester) async {
@@ -125,6 +137,8 @@ void main() {
     await tester.tap(find.text('Check answer'));
     await tester.pumpAndSettle();
     expect(find.text('Not quite'), findsOneWidget);
+    expect(find.text('Your answer'), findsOneWidget);
+    expect(find.text('Correct'), findsOneWidget);
 
     await tester.tap(find.text('Next question'));
     await tester.pumpAndSettle();
@@ -139,8 +153,29 @@ void main() {
     expect(find.text('50%'), findsOneWidget);
     expect(find.text('Not passed yet. You need 70%.'), findsOneWidget);
     expect(find.text("You're #1 of 2 on this quiz."), findsOneWidget);
+    // a failed quiz leads with another try, and with what went wrong
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+    expect(find.text('Worth another look'), findsOneWidget);
+    expect(find.text('1. Which can change?'), findsOneWidget);
+    await tester.tap(find.text("You're #1 of 2 on this quiz."));
+    await tester.pumpAndSettle();
     expect(find.text('Sam L. (you)'), findsOneWidget);
     expect(requests.where((r) => r.path == '/attempts/att1/finish'), hasLength(1));
+  });
+
+  testWidgets('a passed quiz leads to the next lesson and hides right answers until asked', (tester) async {
+    passed = true;
+    await open(tester, '/quizzes/q1/result');
+    expect(find.text('90%'), findsOneWidget);
+    expect(find.text('Your first class'), findsOneWidget);
+    expect(find.text('2. Which keyword is read-only?'), findsNothing);
+    await tester.tap(find.text('See all 2 answers'));
+    await tester.pumpAndSettle();
+    expect(find.text('2. Which keyword is read-only?'), findsOneWidget);
+
+    await tester.tap(find.text('Continue with Classes'));
+    await tester.pumpAndSettle();
+    expect(requests.map((r) => r.path), contains('/lessons/l9'));
   });
 
   testWidgets('leaving a running quiz asks first', (tester) async {

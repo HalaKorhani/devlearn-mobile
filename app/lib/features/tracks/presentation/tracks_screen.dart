@@ -8,10 +8,11 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/plum.dart';
 import '../../learning/data/learning_repository.dart';
 import '../../learning/domain/models.dart';
 
-/// The catalogue: search, filter by domain, and pages that load as you scroll.
+/// The learner's own tracks, then the catalogue: search, filter by domain, and pages that load as you scroll.
 class TracksScreen extends ConsumerStatefulWidget {
   const TracksScreen({super.key});
 
@@ -105,6 +106,8 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
   @override
   Widget build(BuildContext context) {
     final domains = ref.watch(domainsProvider).valueOrNull ?? const <Domain>[];
+    // Home already knows them; if it cannot load, the page is just the catalogue
+    final mine = ref.watch(homeProvider).valueOrNull?.tracks ?? const <Enrollment>[];
     final searching = _search.text.trim().length >= 2;
 
     return Scaffold(
@@ -112,7 +115,9 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
       body: PageList(
         controller: _scroll,
         onRefresh: () {
-          ref.invalidate(domainsProvider);
+          ref
+            ..invalidate(domainsProvider)
+            ..invalidate(homeProvider);
           return _reload();
         },
         children: [
@@ -136,7 +141,7 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          if (searching) ..._results(context) else ..._catalogue(context, domains),
+          if (searching) ..._results(context) else ..._catalogue(context, domains, mine),
         ],
       ),
     );
@@ -159,7 +164,15 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
     ];
   }
 
-  List<Widget> _catalogue(BuildContext context, List<Domain> domains) => [
+  List<Widget> _catalogue(BuildContext context, List<Domain> domains, List<Enrollment> mine) {
+    final slugs = {for (final t in mine) t.slug};
+    final others = _items.where((t) => !slugs.contains(t.slug)).toList();
+    return [
+        if (mine.isNotEmpty) ...[
+          for (final (i, t) in mine.indexed)
+            Padding(padding: const EdgeInsets.only(bottom: 12), child: _MyTrackCard(t, first: i == 0)),
+          const SectionTitle('Explore'),
+        ],
         if (domains.isNotEmpty)
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
@@ -181,29 +194,124 @@ class _TracksScreenState extends ConsumerState<TracksScreen> {
             ),
           ),
         const SizedBox(height: 12),
-        for (final t in _items)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Card(
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                title: Text(t.name),
-                subtitle: Text([
-                  if (t.subtitle.isNotEmpty) t.subtitle,
-                  t.lessonCount == 0 ? 'Lessons coming soon' : '${t.lessonCount} lessons',
-                ].join('\n')),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push(Routes.track(t.slug)),
-              ),
-            ),
-          ),
+        _TechnologyGrid(others),
         if (_loading) const Center(child: CircularProgressIndicator()),
         if (_error != null) ...[
           Messages(error: _error),
           OutlinedButton(onPressed: _loadMore, child: const Text('Try again')),
         ],
-        if (!_loading && _error == null && _items.isEmpty) const Text('No technologies here yet.'),
+        if (!_loading && _error == null && others.isEmpty)
+          Text(_items.isEmpty ? 'No technologies here yet.' : 'You are already learning everything here.'),
         if (!_loading && _items.length < _total)
           TextButton(onPressed: _loadMore, child: const Text('Load more')),
       ];
+  }
+}
+
+/// One of the learner's tracks; the first, the active one, stands out.
+class _MyTrackCard extends StatelessWidget {
+  const _MyTrackCard(this.track, {required this.first});
+
+  final Enrollment track;
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = first ? Colors.white : theme.colorScheme.onSurface;
+    final soft = first ? onPlumSoft : theme.colorScheme.onSurfaceVariant;
+    void open() => context.push(Routes.track(track.slug));
+    final content = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (first) Text('Keep going', style: TextStyle(color: soft)),
+        Row(children: [
+          Expanded(
+            child: Text(
+              track.name,
+              style: (first ? theme.textTheme.titleLarge : theme.textTheme.titleMedium)?.copyWith(color: color),
+            ),
+          ),
+          Text('${track.progressPct}%', style: TextStyle(color: soft)),
+        ]),
+        Text(
+          [
+            if (track.currentTopic.isNotEmpty) track.currentTopic,
+            '${track.lessonsDone} of ${track.lessonCount} lessons',
+          ].join(' · '),
+          style: TextStyle(color: soft),
+        ),
+        const SizedBox(height: 10),
+        if (first)
+          PlumProgress(track.progressPct / 100)
+        else
+          LinearProgressIndicator(
+            value: track.progressPct / 100,
+            minHeight: 6,
+            borderRadius: BorderRadius.circular(3),
+            backgroundColor: theme.colorScheme.outlineVariant,
+          ),
+      ],
+    );
+    if (first) return PlumCard(onTap: open, child: content);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(onTap: open, child: Padding(padding: const EdgeInsets.all(16), child: content)),
+    );
+  }
+}
+
+/// Technologies side by side; one per row when the learner uses large text.
+class _TechnologyGrid extends StatelessWidget {
+  const _TechnologyGrid(this.items);
+
+  final List<Technology> items;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, box) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final columns = (box.maxWidth / (160 * scale)).floor().clamp(1, 3);
+        return Column(
+          children: [
+            for (var i = 0; i < items.length; i += columns)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (var c = 0; c < columns; c++) ...[
+                        if (c > 0) const SizedBox(width: 12),
+                        Expanded(child: i + c < items.length ? _card(context, items[i + c]) : const SizedBox()),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      });
+
+  Widget _card(BuildContext context, Technology t) {
+    final theme = Theme.of(context);
+    final soft = theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push(Routes.track(t.slug)),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.name, style: theme.textTheme.titleMedium),
+              if (t.subtitle.isNotEmpty) Text(t.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: soft),
+              const SizedBox(height: 4),
+              Text(t.lessonCount == 0 ? 'Lessons coming soon' : '${t.lessonCount} lessons', style: soft),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

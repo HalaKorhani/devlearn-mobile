@@ -27,25 +27,34 @@ class AsyncView<T> extends StatelessWidget {
 
 /// A pull-to-refresh list that stays readable on tablets.
 class PageList extends StatelessWidget {
-  const PageList({super.key, required this.children, this.onRefresh, this.controller});
+  const PageList({super.key, required this.children, this.onRefresh, this.controller, this.header});
 
   final List<Widget> children;
   final Future<void> Function()? onRefresh;
   final ScrollController? controller;
 
+  /// Runs edge to edge above [children], and scrolls with them.
+  final Widget? header;
+
   @override
   Widget build(BuildContext context) {
+    final top = header == null ? 0 : 1;
     final list = ListView.builder(
       controller: controller,
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(16),
-      itemCount: children.length,
-      itemBuilder: (context, i) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: SizedBox(width: double.infinity, child: children[i]),
-        ),
-      ),
+      padding: EdgeInsets.only(top: header == null ? 16 : 0, bottom: 16),
+      itemCount: children.length + top,
+      itemBuilder: (context, i) => i < top
+          ? Padding(padding: const EdgeInsets.only(bottom: 16), child: header)
+          : Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 720),
+                  child: SizedBox(width: double.infinity, child: children[i - top]),
+                ),
+              ),
+            ),
     );
     return onRefresh == null ? list : RefreshIndicator(onRefresh: onRefresh!, child: list);
   }
