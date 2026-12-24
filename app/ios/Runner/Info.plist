@@ -8,6 +8,8 @@
 		<string>$(DEVELOPMENT_LANGUAGE)</string>
 		<key>CFBundleDisplayName</key>
 		<string>DevLearn</string>
+		<key>NSMicrophoneUsageDescription</key>
+		<string>To record your spoken interview answers.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 	<string>To choose your profile picture.</string>
 	<key>NSAppTransportSecurity</key>

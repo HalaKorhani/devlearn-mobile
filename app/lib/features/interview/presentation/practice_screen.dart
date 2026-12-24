@@ -9,14 +9,19 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../learning/domain/models.dart';
 import '../../lesson/presentation/block_view.dart';
 import '../data/interview_repository.dart';
+import '../domain/voice.dart';
+import 'voice_widgets.dart';
 
 enum _Stage { loading, preparing, review, practice, summary }
 
 /// The answer just given to a question, and how its scoring went.
 class _Given {
-  _Given(this.answerId, this.text);
+  _Given(this.answerId, this.text, {this.delivery});
 
   final String answerId, text;
+
+  /// How it sounded, when it was spoken.
+  final Json? delivery;
   Json? score;
   String? scoreError;
   String? rating;
@@ -26,9 +31,12 @@ class _Given {
 /// summary. A mock interview keeps the scores and strong answers until the end, like a real interview.
 /// With [planId] it practises the plan's most likely questions instead of a session.
 class PracticeScreen extends ConsumerStatefulWidget {
-  const PracticeScreen({super.key, this.sessionId, this.planId}) : assert((sessionId == null) != (planId == null));
+  const PracticeScreen({super.key, this.sessionId, this.planId, this.speak = false}) : assert((sessionId == null) != (planId == null));
 
   final String? sessionId, planId;
+
+  /// Starts with answering out loud instead of typing.
+  final bool speak;
 
   @override
   ConsumerState<PracticeScreen> createState() => _PracticeScreenState();
@@ -46,6 +54,9 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
   final _given = <String, _Given>{};
   final _answer = TextEditingController();
   DateTime _started = DateTime.now();
+  late bool _speak = widget.speak;
+  VoiceAccess _voice = const VoiceAccess();
+  String? _planId;
 
   InterviewRepository get _repo => ref.read(interviewRepositoryProvider);
   bool get _mock => _session?['kind'] == 'mock';
@@ -54,6 +65,10 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
   void initState() {
     super.initState();
     _load();
+    // typing works without it, so a failure only hides the voice choices
+    _repo.voice().then((v) {
+      if (mounted) setState(() => _voice = v);
+    }, onError: (_) {});
   }
 
   @override
@@ -89,6 +104,7 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
       }
       setState(() {
         _session = view['session'] as Json;
+        _planId = view['planId'] as String?;
         _questions = listOf(view['questions'], (j) => j);
         _lessons = listOf(view['lessons'], (j) => j);
         _title = _session!['kindText'] as String;
@@ -107,16 +123,17 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
       setState(() => error = 'Write your answer first.');
       return;
     }
-    submit(() async {
-      final seconds = DateTime.now().difference(_started).inSeconds.clamp(0, 3600);
-      final id = await _repo.answer(question['id'] as String, text, seconds);
-      if (!mounted) return;
-      final given = _Given(id, text);
-      setState(() => _given[question['id'] as String] = given);
-      _score(given);
-      if (_mock) _goNext();
-    });
+    _keep(question, text, DateTime.now().difference(_started).inSeconds.clamp(0, 3600));
   }
+
+  void _keep(Json question, String text, int seconds, {Json? delivery}) => submit(() async {
+        final id = await _repo.answer(question['id'] as String, text, seconds, delivery: delivery);
+        if (!mounted) return;
+        final given = _Given(id, text, delivery: delivery);
+        setState(() => _given[question['id'] as String] = given);
+        _score(given);
+        if (_mock) _goNext();
+      });
 
   /// Scored in the background; a mock interview goes on meanwhile.
   Future<void> _score(_Given given) async {
@@ -166,7 +183,17 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(_title)),
+        appBar: AppBar(
+          title: Text(_title),
+          actions: [
+            if (_voice.interview && _planId != null && _given.isEmpty && _questions.isNotEmpty && _stage != _Stage.summary)
+              IconButton(
+                tooltip: 'Do it as a voice interview',
+                icon: const Icon(Icons.record_voice_over_outlined),
+                onPressed: () => context.pushReplacement(Routes.interviewVoice(_planId!, sessionId: widget.sessionId)),
+              ),
+          ],
+        ),
         body: _loadError != null
             ? ErrorView(message: _loadError!, onRetry: _load)
             : switch (_stage) {
@@ -253,6 +280,31 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
       ],
       const SizedBox(height: 12),
       if (given == null) ...[
+        if (_voice.allowed) ...[
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, icon: Icon(Icons.keyboard_outlined), label: Text('Type')),
+              ButtonSegment(value: true, icon: Icon(Icons.mic_none), label: Text('Speak')),
+            ],
+            selected: {_speak},
+            showSelectedIcon: false,
+            onSelectionChanged: busy ? null : (v) => setState(() => _speak = v.first),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (_voice.allowed && _speak) ...[
+          SpeakPanel(
+            key: ValueKey('speak${q['id']}'),
+            question: q,
+            leftSec: _voice.leftSec,
+            saving: busy,
+            onAnswer: (text, seconds, delivery, left) {
+              _voice = VoiceAccess(allowed: true, interview: _voice.interview, leftSec: left);
+              _keep(q, text, seconds, delivery: delivery);
+            },
+          ),
+          Messages(error: error),
+        ] else ...[
         TextField(
           controller: _answer,
           minLines: 5,
@@ -267,9 +319,15 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
         ),
         Messages(error: error),
         SubmitButton(label: 'Save my answer', busy: busy, onPressed: () => _save(q)),
+        ],
         TextButton(onPressed: busy ? null : _goNext, child: Text(last ? 'Skip to the summary' : 'Skip this question')),
       ] else ...[
         ..._feedback(given),
+        if (given.delivery case final delivery?) ...[
+          const SectionTitle('How you sounded'),
+          DeliveryStats(delivery),
+          for (final tip in strings(delivery['tips'])) Padding(padding: const EdgeInsets.only(top: 8), child: _bullet(tip)),
+        ],
         ..._strongAnswer(q),
         const SizedBox(height: 12),
         FilledButton(onPressed: _goNext, child: Text(last ? 'See the summary' : 'Next question')),
@@ -319,7 +377,6 @@ class _PracticeScreenState extends ConsumerState<PracticeScreen> with SubmitStat
   }
 
   List<Widget> _strongAnswer(Json q) {
-    List<String> strings(Object? v) => [for (final s in v as List? ?? const []) '$s'];
     final outline = strings(q['outline']);
     final mistakes = strings(q['mistakes']);
     final followUps = strings(q['followUps']);
