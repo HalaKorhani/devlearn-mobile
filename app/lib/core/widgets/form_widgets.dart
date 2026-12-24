@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../network/api_exception.dart';
+import '../theme/app_theme.dart';
 import '../utils/validators.dart';
 
 /// Runs a form's request: shows a spinner meanwhile and keeps the message to display.
@@ -85,7 +86,7 @@ class Messages extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = error ?? success;
     if (text == null) return const SizedBox.shrink();
-    final color = error != null ? Theme.of(context).colorScheme.error : const Color(0xFF1F8A63);
+    final color = error != null ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.success;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Semantics(
@@ -174,7 +175,7 @@ class _PasswordFieldState extends State<PasswordField> {
           builder: (context, value, _) {
             final score = passwordScore(value.text);
             const labels = ['Enter a password', 'Weak', 'Fair', 'Good', 'Strong'];
-            const colors = [Colors.grey, Color(0xFFC62E4A), Color(0xFFC47A12), Color(0xFF2F62B5), Color(0xFF1F8A63)];
+            const colors = [Colors.grey, Color(0xFFC62E4A), Color(0xFFC47A12), Color(0xFF2F62B5), Color(0xFF17704F)];
             return Row(
               children: [
                 Expanded(

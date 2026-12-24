@@ -6,8 +6,10 @@ import 'package:go_router/go_router.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/plum.dart';
 import '../../learning/data/learning_repository.dart';
 import '../../lesson/presentation/block_view.dart';
 import '../data/quiz_repository.dart';
@@ -166,7 +168,8 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
         if (!didPop) _confirmExit();
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: plumAppBar(
+          context,
           title: Text(running ? 'Question ${_index + 1} of ${attempt.questions.length}' : 'Quiz'),
           actions: [
             if (_left != null)
@@ -176,10 +179,12 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
                   child: Semantics(
                     label: 'Time left',
                     child: Text(
-                      formatTime(_left),
+                      '${formatTime(_left)} left',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
-                        color: _left! <= 30 ? Theme.of(context).colorScheme.error : null,
+                        // the last seconds stand out as a white tag
+                        color: _left! <= 30 ? AppColors.plum : Colors.white,
+                        backgroundColor: _left! <= 30 ? Colors.white : null,
                       ),
                     ),
                   ),
@@ -215,28 +220,30 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     final theme = Theme.of(context);
     final question = attempt.questions[_index];
     final verdict = question.verdict;
-    const good = Color(0xFF1F8A63);
 
     return PageList(
       key: ValueKey(question.id), // each question starts at the top
-      children: [
-        LinearProgressIndicator(value: (_index + 1) / attempt.questions.length),
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: Text(question.prompt, style: theme.textTheme.titleMedium)),
+      header: PlumHeader(
+        child: Column(children: [
+          PlumProgress((_index + 1) / attempt.questions.length),
+          const SizedBox(height: 12),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Text(question.prompt, style: theme.textTheme.titleLarge?.copyWith(color: Colors.white)),
+            ),
             IconButton(
+              color: Colors.white,
               tooltip: _flagged.contains(question.id) ? 'Remove flag' : 'Flag this question',
               icon: Icon(_flagged.contains(question.id) ? Icons.flag : Icons.outlined_flag),
               onPressed: () => setState(() {
                 if (!_flagged.remove(question.id)) _flagged.add(question.id);
               }),
             ),
-          ],
-        ),
-        if (question.code != null) ...[const SizedBox(height: 12), CodeView(question.code!)],
-        const SizedBox(height: 12),
+          ]),
+        ]),
+      ),
+      children: [
+        if (question.code != null) ...[CodeView(question.code!), const SizedBox(height: 12)],
         for (final option in question.options)
           _OptionTile(
             option: option,
@@ -244,23 +251,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             correct: verdict?.correctOptionId == option.id,
             wrong: verdict != null && verdict.optionId == option.id && !verdict.isCorrect,
             onTap: verdict != null || _busy ? null : () => setState(() => _selected = option.id),
-          ),
-        if (verdict != null)
-          Container(
-            margin: const EdgeInsets.only(top: 8),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: (verdict.isCorrect ? good : theme.colorScheme.error).withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(verdict.isCorrect ? 'Correct' : 'Not quite', style: theme.textTheme.titleSmall),
-                const SizedBox(height: 4),
-                Text(verdict.explanation),
-              ],
-            ),
           ),
         const SizedBox(height: 12),
         Messages(error: _error),
@@ -273,12 +263,34 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     final answered = question.verdict != null;
     final last = _index == attempt.questions.length - 1;
     final open = attempt.questions.where((q) => q.verdict == null).length;
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    final verdict = question.verdict;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final tone = verdict == null ? null : (verdict.isCorrect ? scheme.success : scheme.error);
+    return BottomActions(
+          color: tone == null ? null : Color.alphaBlend(tone.withValues(alpha: 0.12), scheme.surface),
           children: [
+            if (verdict != null)
+              // a long explanation scrolls here instead of covering the question
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.35),
+                child: SingleChildScrollView(
+                  child: Semantics(
+                    liveRegion: true,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          verdict.isCorrect ? "That's right" : 'Not quite',
+                          style: theme.textTheme.titleMedium?.copyWith(color: tone, fontWeight: FontWeight.w700),
+                        ),
+                        Text(verdict.explanation),
+                        const SizedBox(height: 12),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             if (answered && last && open > 0) Text('$open unanswered. They count as wrong.'),
             Row(
               children: [
@@ -315,8 +327,6 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
               ],
             ),
           ],
-        ),
-      ),
     );
   }
 }
@@ -338,7 +348,7 @@ class _OptionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final color = correct
-        ? const Color(0xFF1F8A63)
+        ? scheme.success
         : wrong
             ? scheme.error
             : selected
@@ -369,6 +379,13 @@ class _OptionTile extends StatelessWidget {
               color: correct || wrong || selected ? color : null,
             ),
             title: Text(option.text),
+            // said in words too, not only in color
+            trailing: correct || wrong
+                ? Text(
+                    correct ? 'Correct' : 'Your answer',
+                    style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color),
+                  )
+                : null,
           ),
         ),
       ),

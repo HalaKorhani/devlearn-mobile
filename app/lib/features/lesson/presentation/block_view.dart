@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/theme/app_theme.dart';
 import '../../learning/domain/models.dart';
 
 /// Code scrolls sideways instead of wrapping, and can be copied.
@@ -96,7 +97,7 @@ class BlockView extends StatelessWidget {
         final (color, icon, name) = switch (block.text('kind')) {
           'tip' => (theme.colorScheme.primary, Icons.lightbulb_outline, 'Tip'),
           'warning' => (const Color(0xFFC47A12), Icons.warning_amber, 'Warning'),
-          'success' => (const Color(0xFF1F8A63), Icons.check_circle_outline, 'Good to know'),
+          'success' => (theme.colorScheme.success, Icons.check_circle_outline, 'Good to know'),
           'danger' => (theme.colorScheme.error, Icons.error_outline, 'Careful'),
           _ => (const Color(0xFF2F62B5), Icons.info_outline, 'Note'),
         };

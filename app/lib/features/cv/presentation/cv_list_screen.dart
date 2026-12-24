@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/plum.dart';
 import '../../home/presentation/career_switcher.dart';
 import '../../home/presentation/text_dialog.dart';
 import '../../learning/domain/models.dart';
@@ -123,11 +124,14 @@ class _CvListScreenState extends ConsumerState<CvListScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _working ? null : _create,
-        icon: const Icon(Icons.add),
-        label: const Text('New CV'),
-      ),
+      // an empty list has its own button
+      floatingActionButton: cvs.valueOrNull?.isEmpty ?? false
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: _working ? null : _create,
+              icon: const Icon(Icons.add),
+              label: const Text('New CV'),
+            ),
       body: Column(
         children: [
           if (_working) const LinearProgressIndicator(),
@@ -139,9 +143,13 @@ class _CvListScreenState extends ConsumerState<CvListScreen> {
                 onRefresh: () => ref.refresh(cvListProvider.future),
                 children: [
                   if (items.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(32),
-                      child: Text('No CV yet. Create one, or import a PDF you already have.', textAlign: TextAlign.center),
+                    EmptyState(
+                      icon: Icons.description_outlined,
+                      text: 'No CV yet. Create one, or import a PDF you already have.',
+                      actions: [
+                        FilledButton(onPressed: _working ? null : _create, child: const Text('New CV')),
+                        OutlinedButton(onPressed: _working ? null : _import, child: const Text('Import a PDF')),
+                      ],
                     ),
                   for (final cv in items) Padding(padding: const EdgeInsets.only(bottom: 12), child: _card(cv)),
                   const SizedBox(height: 72),

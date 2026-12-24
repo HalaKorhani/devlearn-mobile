@@ -72,6 +72,14 @@ void main() {
             {'level': 'mid', 'description': null, 'estimatedWeeks': null, 'publishedTopics': 0},
           ],
         });
+      case '/technologies?page=1&limit=20':
+        return ok({
+          'total': 2,
+          'items': [
+            {'id': 't1', 'slug': 'kotlin', 'name': 'Kotlin', 'lessonCount': 2},
+            {'id': 't3', 'slug': 'sql', 'name': 'SQL', 'lessonCount': 28},
+          ],
+        });
       case '/topics/p1':
         return ok({
           'lessons': [summary('l1', 'Variables', 1, true), summary('l2', 'Functions', 2, completed)],
@@ -189,5 +197,17 @@ void main() {
     await tester.pumpAndSettle();
     final sent = requests.firstWhere((r) => r.path == '/enrollments').data as Map;
     expect(sent, {'technologyId': 't1', 'level': 'junior'});
+  });
+
+  testWidgets('Learn shows my track first and does not repeat it in the catalogue', (tester) async {
+    await start(tester);
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+    expect(find.text('Keep going'), findsOneWidget);
+    expect(find.text('Kotlin'), findsOneWidget);
+    expect(find.text('28 lessons'), findsOneWidget);
+    await tester.tap(find.text('Kotlin'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose your level'), findsOneWidget);
   });
 }

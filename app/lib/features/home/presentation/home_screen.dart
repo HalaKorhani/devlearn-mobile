@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/routing/routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/async_view.dart';
+import '../../../core/widgets/plum.dart';
 import '../../learning/data/learning_repository.dart';
 import '../../learning/domain/models.dart';
 import '../../lesson/presentation/block_view.dart';
@@ -100,18 +101,9 @@ class _NextStepCard extends StatelessWidget {
     final soft = onHero.withValues(alpha: 0.85);
     final finished = track.nextId.isEmpty;
     final label = [track.name, if (!finished && track.currentTopic.isNotEmpty) track.currentTopic].join(' · ');
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.plum, AppColors.violet],
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-        child: Column(
+    return PlumCard(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(label, style: theme.textTheme.labelLarge?.copyWith(color: soft)),
@@ -121,13 +113,7 @@ class _NextStepCard extends StatelessWidget {
               style: theme.textTheme.titleLarge?.copyWith(color: onHero),
             ),
             const SizedBox(height: 14),
-            LinearProgressIndicator(
-              value: track.progressPct / 100,
-              minHeight: 8,
-              borderRadius: BorderRadius.circular(4),
-              color: onHero,
-              backgroundColor: onHero.withValues(alpha: 0.25),
-            ),
+            PlumProgress(track.progressPct / 100),
             const SizedBox(height: 8),
             Text(
               'Track ${track.progressPct}% done · ${track.lessonsDone} of ${track.lessonCount} lessons',
@@ -149,7 +135,6 @@ class _NextStepCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -226,7 +211,7 @@ class _UpNextTile extends StatelessWidget {
       title: Text(item.title),
       // a locked step says what opens it
       subtitle: locked
-          ? Text('Opens after you pass the topic quiz', style: TextStyle(color: theme.colorScheme.secondary))
+          ? Text('Opens after you pass the topic quiz', style: TextStyle(color: theme.colorScheme.primary))
           : Text(item.subtitle),
       trailing: locked ? null : const Icon(Icons.chevron_right),
       onTap: locked

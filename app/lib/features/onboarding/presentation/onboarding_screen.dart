@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/async_view.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/plum.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../learning/data/learning_repository.dart';
 import '../../learning/domain/models.dart';
@@ -71,11 +72,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Submit
         if (!didPop) setState(() => _step = 1);
       },
       child: Scaffold(
-        appBar: AppBar(
+        appBar: plumAppBar(
+          context,
           title: Text('Step $_step of 2'),
           leading: _step == 2 ? BackButton(onPressed: () => setState(() => _step = 1)) : null,
           actions: [
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
               onPressed: () => ref.read(authControllerProvider.notifier).logout(),
               child: const Text('Log out'),
             ),
@@ -110,21 +113,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Submit
           final domains = listOf(catalog['domains'], Domain.new);
           final technologies = listOf(catalog['technologies'], Technology.new);
           return PageList(
+            header: _header(context, 'What do you want to learn?', 'Pick one or more. You can add others later.'),
             children: [
-              Text('What do you want to learn?', style: Theme.of(context).textTheme.headlineSmall),
-              const Text('Pick one or more. You can add others later.'),
               for (final d in domains) ...[
                 SectionTitle(d.name),
-                for (final t in technologies.where((t) => t.domainId == d.id))
-                  CheckboxListTile(
-                    title: Text(t.name),
-                    subtitle: Text(_size(t.levelLessons)),
-                    value: _picked.contains(t.id),
-                    // a technology with no lessons yet cannot be picked
-                    onChanged: t.levelLessons.isEmpty
-                        ? null
-                        : (v) => setState(() => v! ? _picked.add(t.id) : _picked.remove(t.id)),
-                  ),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(children: [
+                    for (final t in technologies.where((t) => t.domainId == d.id))
+                      CheckboxListTile(
+                        title: Text(t.name),
+                        subtitle: Text(_size(t.levelLessons)),
+                        value: _picked.contains(t.id),
+                        // a technology with no lessons yet cannot be picked
+                        onChanged: t.levelLessons.isEmpty
+                            ? null
+                            : (v) => setState(() => v! ? _picked.add(t.id) : _picked.remove(t.id)),
+                      ),
+                  ]),
+                ),
               ],
             ],
           );
@@ -139,17 +146,34 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> with Submit
     return '${lessons.length} levels · ${min == max ? '$min' : '$min–$max'} lessons each';
   }
 
+  Widget _header(BuildContext context, String title, String text) => PlumHeader(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PlumProgress(_step / 2),
+            const SizedBox(height: 16),
+            Text(title, style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: Colors.white)),
+            const SizedBox(height: 4),
+            Text(text, style: const TextStyle(color: onPlumSoft)),
+          ],
+        ),
+      );
+
   Widget _levelStep(BuildContext context) => PageList(
+        key: const ValueKey('level'), // starts at the top, not where step one was scrolled to
+        header: _header(context, 'Where are you starting from?', 'This picks the lessons that fit you.'),
         children: [
-          Text('Where are you starting from?', style: Theme.of(context).textTheme.headlineSmall),
           const SectionTitle('Your level'),
           RadioGroup<String>(
             groupValue: _level,
             onChanged: (v) => setState(() => _level = v),
-            child: Column(children: [
-              for (final e in _levels.entries)
-                RadioListTile<String>(value: e.key, title: Text(e.value.$1), subtitle: Text(e.value.$2)),
-            ]),
+            child: Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(children: [
+                for (final e in _levels.entries)
+                  RadioListTile<String>(value: e.key, title: Text(e.value.$1), subtitle: Text(e.value.$2)),
+              ]),
+            ),
           ),
           if (_level != null) _previewView(),
           const SectionTitle('Sessions per day'),
